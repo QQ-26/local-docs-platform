@@ -1,39 +1,106 @@
+# Tên project: mọi container/volume/network sẽ có tiền tố "doc-platform"
+name: doc-platform
+
 services:
+  # ───────────── Gateway ─────────────
   nginx:
-    image: nginx:alpine
+    image: nginx:1.27-alpine                 # ghim phiên bản cụ thể, không dùng "latest"
     ports:
-      - "8088:80"
+      - "${GATEWAY_PORT:-8088}:80"           # lấy cổng từ .env; không có thì dùng 8088
     volumes:
       - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      - auth-service
-      - file-service
+    depends_on:                              # chỉ start khi 2 service đã HEALTHY (không chỉ "đã start")
+      auth-service: { condition: service_healthy }
+      file-service: { condition: service_healthy }
+    healthcheck:
+      # nginx:alpine có sẵn wget (busybox), KHÔNG có curl.
+      # Dùng 127.0.0.1 thay vì localhost: localhost có thể trỏ IPv6 (::1) mà Nginx chỉ nghe IPv4.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/healthz"]
+      interval: 10s                          # 10 giây kiểm tra 1 lần
+      timeout: 3s                            # quá 3 giây không trả lời = 1 lần thất bại
+      retries: 3                             # thất bại 3 lần liên tiếp → unhealthy
+      start_period: 5s                       # 5 giây đầu: thất bại không bị tính
+    restart: unless-stopped
+    networks: [backend]
 
+  # ───────────── Microservices ─────────────
   auth-service:
     build: ./services/auth-service
+    image: doc-platform/auth-service:dev     # đặt tên cho image được build (để so sánh, quét Trivy)
     environment:
-      - DATABASE_URL=postgresql://postgres:x@postgres:5432/auth_db
-    depends_on:
-      - postgres
+      SERVICE_NAME: auth-service
+    healthcheck:
+      # Image python:slim KHÔNG có curl → dùng chính Python để gọi /health/live
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8001/health/live', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s                      # thời gian ân hạn để uvicorn khởi động
+    restart: unless-stopped
+    networks: [backend]
 
   file-service:
     build: ./services/file-service
+    image: doc-platform/file-service:dev
+    environment:
+      SERVICE_NAME: file-service
     depends_on:
-      - minio
+      minio: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8002/health/live', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    networks: [backend]
 
+  # ───────────── Hạ tầng ─────────────
   postgres:
     image: postgres:16-alpine
-    environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=x
-      - POSTGRES_DB=auth_db
+    environment:                             # ${...} được Compose thay bằng giá trị trong .env
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data      # ⭐ dữ liệu nằm trong volume, không mất khi xóa container
+    # KHÔNG mở cổng 5432 ra máy host — chỉ container trong mạng backend mới cần vào DB
+    healthcheck:
+      # "$$" trong compose = ký tự "$" thật → biến được shell trong container đọc
+      # -h 127.0.0.1: kiểm tra qua TCP; trong lúc Postgres đang khởi tạo lần đầu nó chỉ mở socket nội bộ,
+      #               nên kiểm tra qua TCP sẽ không báo "sẵn sàng" quá sớm
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks: [backend]
 
   minio:
-    image: pgsty/minio:latest
+    image: pgsty/minio:latest                # sau khi chạy ổn định, ghim tag cụ thể (xem Tuần 4 Ngày 5)
     command: server /data --console-address ":9001"
     environment:
-      - MINIO_ROOT_USER=minioadmin
-      - MINIO_ROOT_PASSWORD=minioadmin
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - miniodata:/data
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9000:9000"                          # API S3 — BẮT BUỘC mở: trình duyệt tải file trực tiếp qua cổng này
+      - "9001:9001"                          # giao diện web quản trị (Console)
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]  # xem Bước 4 nếu image của bạn không có mc
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks: [backend]
+
+volumes:
+  pgdata:
+  miniodata:
+
+networks:
+  backend:
+    driver: bridge

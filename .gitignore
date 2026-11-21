@@ -1,4 +1,21 @@
-node_modules/
-.venv/
 __pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+
+# ---------- Bí mật — TUYỆT ĐỐI không commit ----------
 .env
+
+# ---------- Dữ liệu sao lưu (có thể chứa dữ liệu người dùng) ----------
+backup/
+
+# ---------- Editor / hệ điều hành ----------
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+node_modules/

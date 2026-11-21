@@ -1,0 +1,10 @@
+# Git tự chuẩn hóa ký tự xuống dòng
+* text=auto
+# Script chạy trong Linux/container BẮT BUỘC dùng LF (nếu là CRLF sẽ lỗi "bad interpreter")
+*.sh   text eol=lf
+# Script PowerShell dùng CRLF cho Windows
+*.ps1  text eol=crlf
+# File nhị phân — không bao giờ chuyển đổi
+*.png  binary
+*.jpg  binary
+*.docx binary
