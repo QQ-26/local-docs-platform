@@ -1,13 +1,21 @@
-# Import lớp FastAPI từ thư viện fastapi (framework để xây dựng API web bằng Python)
 from fastapi import FastAPI
-# Tạo ứng dụng web; title="auth-service" là tên hiển thị trên trang tài liệu tự động (/docs)
-# Biến "app" này chính là thứ uvicorn nạp qua "app.main:app" trong Dockerfile
-app = FastAPI(title="auth-service")
 
-# Decorator: đăng ký hàm bên dưới xử lý request HTTP GET tới đường dẫn /health/live
-@app.get("/health/live")
-# Định nghĩa hàm xử lý; tên hàm "live" tùy đặt
-def live():
-    # Trả về dict Python, FastAPI tự chuyển thành JSON: {"status": "alive", "service": "auth-service"}
-    # Endpoint "health check" dùng để kiểm tra service còn sống hay không
-    return {"status": "alive", "service": "auth-service"}
+# from prometheus_fastapi_instrumentator import Instrumentator  # ← Tuần 5 Ngày 4: bỏ dấu # đầu dòng
+from app.config import settings
+from app.logging_mw import register_middleware, setup_logging
+from app.routers import auth, debug, health
+
+setup_logging()
+
+app = FastAPI(
+    title="auth-service",
+    version="1.0.0",
+    description="Microservice định danh: đăng ký, đăng nhập, phát hành JWT",
+    root_path=settings.root_path,  # ⭐ để Swagger chạy đúng sau gateway (/api/auth/docs)
+)
+register_middleware(app)
+app.include_router(health.router)
+app.include_router(auth.router)
+
+if settings.enable_debug_endpoints:  # Tuần 4: endpoint mô phỏng sự cố — chỉ bật khi demo
+    app.include_router(debug.router)
