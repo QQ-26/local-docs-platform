@@ -29,6 +29,16 @@ services:
     image: doc-platform/auth-service:dev     # đặt tên cho image được build (để so sánh, quét Trivy)
     environment:
       SERVICE_NAME: auth-service
+      DATABASE_URL: postgresql://auth_user:${AUTH_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: ${JWT_ALGORITHM}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES}
+      JWT_ISSUER: ${JWT_ISSUER}
+      ROOT_PATH: /api/auth                  # để Swagger chạy đúng sau gateway (giải thích ở Ngày 3)
+      ENABLE_DEBUG_ENDPOINTS: ${ENABLE_DEBUG_ENDPOINTS}
+      LOG_LEVEL: ${LOG_LEVEL}
+    depends_on:
+      postgres: { condition: service_healthy }
     healthcheck:
       # Image python:slim KHÔNG có curl → dùng chính Python để gọi /health/live
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8001/health/live', timeout=3).status == 200 else 1)"]
@@ -58,17 +68,18 @@ services:
   # ───────────── Hạ tầng ─────────────
   postgres:
     image: postgres:16-alpine
-    environment:                             # ${...} được Compose thay bằng giá trị trong .env
+    environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}       # ← THÊM: script init đọc 2 biến này
+      FILES_DB_PASSWORD: ${FILES_DB_PASSWORD}     # ← THÊM
     volumes:
-      - pgdata:/var/lib/postgresql/data      # ⭐ dữ liệu nằm trong volume, không mất khi xóa container
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro   # ← THÊM: thư mục script khởi tạo
     # KHÔNG mở cổng 5432 ra máy host — chỉ container trong mạng backend mới cần vào DB
     healthcheck:
       # "$$" trong compose = ký tự "$" thật → biến được shell trong container đọc
-      # -h 127.0.0.1: kiểm tra qua TCP; trong lúc Postgres đang khởi tạo lần đầu nó chỉ mở socket nội bộ,
-      #               nên kiểm tra qua TCP sẽ không báo "sẵn sàng" quá sớm
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
