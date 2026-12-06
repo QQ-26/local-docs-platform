@@ -14,6 +14,13 @@ class Settings(BaseSettings):
     root_path: str = ""  # "/api/auth" khi chạy sau Nginx
     enable_debug_endpoints: bool = False
     log_level: str = "INFO"
+    # ── Email (Tuần 3 – Ngày 8) ── Mailpit khi chạy local; triển khai thật thì đổi sang SMTP của SES/Gmail...
+    smtp_host: str = "mailpit"
+    smtp_port: int = 1025
+    mail_from: str = "Local Docs <no-reply@localdocs.local>"
+    app_base_url: str = "http://localhost:8088"  # địa chỉ TRÌNH DUYỆT mở trang web — dùng để tạo link trong email
+    verify_token_minutes: int = 24 * 60  # link xác nhận email: 24 giờ
+    reset_token_minutes: int = 15  # link đặt lại mật khẩu: 15 phút
 
 
 settings = Settings()

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập — Local Docs</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth">
+  <div class="auth-shell">
+
+    <!-- Cột trái: giới thiệu (ẩn trên màn hình hẹp) -->
+    <aside class="auth-brand">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+        </span>
+        Local Docs
+      </div>
+
+      <div class="brand-copy">
+        <h1>Kho tài liệu riêng của bạn, chạy ngay trên máy.</h1>
+        <p>Tải lên, quản lý và tải xuống tài liệu một cách an toàn — toàn bộ hệ thống chạy trong các container Docker.</p>
+        <ul class="brand-points">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            Mỗi tài khoản có một kho tài liệu riêng, người khác không xem được
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            Link tải xuống có chữ ký, tự hết hạn sau 15 phút
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            Dữ liệu lưu trên máy của bạn, không gửi lên đám mây
+          </li>
+        </ul>
+      </div>
+
+      <p class="brand-foot">Đồ án cơ sở ngành · Hạ tầng microservices với Docker Compose</p>
+    </aside>
+
+    <!-- Cột phải: biểu mẫu -->
+    <main class="auth-main">
+      <div class="auth-card">
+        <div class="brand compact">
+          <span class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+          </span>
+          Local Docs
+        </div>
+
+        <h2>Chào mừng bạn</h2>
+        <p class="auth-sub">Đăng nhập để vào kho tài liệu, hoặc tạo tài khoản mới.</p>
+
+        <div class="tabs">
+          <button id="tab-login" class="tab active" type="button">Đăng nhập</button>
+          <button id="tab-register" class="tab" type="button">Đăng ký</button>
+        </div>
+
+        <form id="form-login">
+          <div class="field">
+            <div class="field-head"><label for="login-username">Tên đăng nhập</label></div>
+            <input id="login-username" name="username" required autocomplete="username">
+          </div>
+          <div class="field">
+            <div class="field-head">
+              <label for="login-password">Mật khẩu</label>
+              <a href="/forgot-password.html" class="small">Quên mật khẩu?</a>
+            </div>
+            <input id="login-password" name="password" type="password" required autocomplete="current-password">
+          </div>
+          <button type="submit" class="primary">Đăng nhập</button>
+        </form>
+
+        <form id="form-register" hidden>
+          <div class="field">
+            <div class="field-head"><label for="reg-username">Tên đăng nhập</label></div>
+            <input id="reg-username" name="username" required minlength="3" maxlength="50" pattern="[A-Za-z0-9_.\-]+"
+                   title="3–50 ký tự: chữ không dấu, số, dấu _ . -" autocomplete="username">
+            <p class="field-hint">3–50 ký tự: chữ không dấu, số, dấu _ . -</p>
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="reg-email">Email</label></div>
+            <input id="reg-email" name="email" type="email" required autocomplete="email">
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="reg-password">Mật khẩu</label></div>
+            <input id="reg-password" name="password" type="password" required minlength="8" autocomplete="new-password">
+            <p class="field-hint">Ít nhất 8 ký tự.</p>
+          </div>
+          <button type="submit" class="primary">Tạo tài khoản</button>
+        </form>
+
+        <p id="message" class="message" role="alert"></p>
+
+        <!-- Tuần 3 – Ngày 8: hiện khi vừa đăng ký xong hoặc khi đăng nhập bị 403 (email chưa xác nhận) -->
+        <form id="form-resend" class="card-inset" hidden>
+          <p class="small">Chưa nhận được email xác nhận? Kiểm tra cả thư mục Spam, hoặc gửi lại:</p>
+          <div class="field">
+            <div class="field-head"><label for="resend-email">Email đã đăng ký</label></div>
+            <input id="resend-email" name="email" type="email" required autocomplete="email">
+          </div>
+          <button type="submit" class="block">Gửi lại email xác nhận</button>
+          <p class="small muted">Chạy local: email được giữ trong Mailpit — <a href="http://localhost:8025" target="_blank" rel="noopener">localhost:8025</a></p>
+        </form>
+
+        <p class="auth-foot"><a href="/status.html">Trạng thái hệ thống</a></p>
+      </div>
+    </main>
+  </div>
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

@@ -20,11 +20,7 @@ target_metadata = Base.metadata
 
 
 def include_name(name, type_, parent_names):
-    """Chỉ so sánh schema của service này.
-
-    KHÔNG đưa None (schema mặc định) vào: search_path của role chính là SCHEMA, nên None và SCHEMA
-    là cùng một schema → Alembic sẽ đọc 2 lần và tưởng bảng alembic_version là bảng "thừa" cần xóa.
-    """
+    """Chỉ so sánh schema của service này (None = schema mặc định "public" — không phải của ta)."""
     if type_ == "schema":
         return name == SCHEMA
     return True
@@ -48,6 +44,12 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        # ⚠️ (sửa ở bản v3.1) Role của service có search_path = SCHEMA, nên SCHEMA là "schema mặc định".
+        # Alembic gọi schema mặc định là None và Postgres bỏ tên schema khỏi khóa ngoại → Alembic đọc CSDL sai:
+        # migration thứ 2 trở đi đòi tạo lại mọi bảng ("relation ... already exists") và báo khóa ngoại "thay đổi".
+        # Chỉ khi chạy Alembic, đặt search_path = public → mọi bảng/khóa ngoại luôn kèm tên schema, so sánh chính xác.
+        # (Ứng dụng khi chạy thật KHÔNG bị ảnh hưởng — vẫn dùng search_path = SCHEMA của role.)
+        connect_args={"options": "-c search_path=public"},
     )
     with connectable.connect() as connection:
         context.configure(

@@ -19,9 +19,28 @@ class UserOut(BaseModel):
     id: int
     username: str
     email: EmailStr
+    email_verified: bool
 
 
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
     expires_in: int  # giây
+
+
+# ───────── Tuần 3 – Ngày 8: xác nhận email + quên mật khẩu ─────────
+class EmailIn(BaseModel):
+    email: EmailStr
+
+
+class EmailTokenIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)  # token_urlsafe(32) dài 43 ký tự
+
+
+class ResetPasswordIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    new_password: str = Field(min_length=8, max_length=72)
+
+
+class MessageOut(BaseModel):
+    detail: str

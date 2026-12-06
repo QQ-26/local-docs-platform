@@ -1,13 +1,25 @@
-# Import lớp FastAPI từ thư viện fastapi (framework để xây dựng API web bằng Python)
 from fastapi import FastAPI
-# Tạo ứng dụng web; title="file-service" là tên hiển thị trên trang tài liệu tự động (/docs)
-# Biến "app" này chính là thứ uvicorn nạp qua "app.main:app" trong Dockerfile
-app = FastAPI(title="file-service")
 
-# Decorator: đăng ký hàm bên dưới xử lý request HTTP GET tới đường dẫn /health/live
-@app.get("/health/live")
-# Định nghĩa hàm xử lý; tên hàm "live" tùy đặt
-def live():
-    # Trả về dict Python, FastAPI tự chuyển thành JSON: {"status": "alive", "service": "file-service"}
-    # Endpoint "health check" dùng để kiểm tra service còn sống hay không
-    return {"status": "alive", "service": "file-service"}
+# from prometheus_fastapi_instrumentator import Instrumentator  # ← Tuần 5 Ngày 4: bỏ dấu # đầu dòng
+from app.config import settings
+from app.logging_mw import register_middleware, setup_logging
+from app.routers import debug, files, folders, health, shares
+
+setup_logging()
+
+app = FastAPI(
+    title="file-service",
+    version="1.0.0",
+    description="Microservice tài liệu: upload, danh sách, tìm kiếm & lọc, thư mục, presigned URL, xóa, chia sẻ",
+    root_path=settings.root_path,
+)
+register_middleware(app)
+app.include_router(health.router)
+app.include_router(files.router)
+app.include_router(shares.router)  # v3.2: chia sẻ qua đường dẫn
+app.include_router(folders.router)  # v3.3 — Ngày 11: thư mục
+
+if settings.enable_debug_endpoints:
+    app.include_router(debug.router)
+
+# Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)  # ← Tuần 5 Ngày 4
