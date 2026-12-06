@@ -1,7 +1,5 @@
 # Local Docs Platform
 
-<!-- Tuần 5: thêm badge CI ở đây, vd. ![CI](https://github.com/QQ-26/local-docs-platform/actions/workflows/ci.yml/badge.svg) -->
-
 Hạ tầng **microservices chạy cục bộ**, dựng và vận hành tự động bằng **Docker Compose**: áp dụng cho một hệ thống quản lý tài liệu.
 Có 2 microservice FastAPI (định danh, tài liệu), dùng Nginx làm API Gateway, PostgreSQL làm CSDL và MinIO làm kho file (tương thích S3). Toàn bộ hệ thống cài đặt bằng **một lệnh**, có sao lưu/phục hồi và tự phục hồi khi container chết hoặc treo.
 
@@ -40,10 +38,8 @@ Có 2 microservice FastAPI (định danh, tài liệu), dùng Nginx làm API Gat
      └──────────────────────────────────────┘   └───────────────────┘
 
   Lớp vận hành: autoheal (restart container TREO) · minio-init (tạo bucket, backup/restore file)
-                mailpit (SMTP giả + hộp thư web) · Prometheus/cAdvisor/Grafana (profile "monitoring")
+                mailpit (SMTP giả + hộp thư web)
 ```
-
-Sơ đồ phân tích (BFD, DFD mức 0/1, ERD) nằm ở [`docs/diagrams/`](docs/diagrams/).
 
 ### Tương đương trên AWS
 
@@ -61,7 +57,6 @@ Sơ đồ phân tích (BFD, DFD mức 0/1, ERD) nằm ở [`docs/diagrams/`](doc
 | Docker Network (bridge) | VPC + Security Group | Mạng riêng, cách ly |
 | `.env` | Secrets Manager / SSM Parameter Store | Quản lý bí mật |
 | HEALTHCHECK + autoheal | ECS Health Check + Auto Recovery | Tự phục hồi |
-| Prometheus + Grafana | CloudWatch Metrics + Dashboards | Giám sát |
 | `backup.ps1` / `restore.ps1` | AWS Backup / RDS Snapshot | Sao lưu & phục hồi |
 
 ---
@@ -77,7 +72,7 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned   # chỉ cần làm 1 lần
 .\scripts\init.ps1
 ```
 
-Linux / macOS / CI: `bash scripts/init.sh`
+Linux / macOS: `bash scripts/init.sh`
 
 Script chạy **9 bước**: kiểm tra Docker → kiểm tra Compose → sinh `.env` (mật khẩu và khóa JWT **ngẫu nhiên**) → kiểm tra cổng → build image → khởi động PostgreSQL + MinIO → tạo bucket → chạy migration → khởi động toàn bộ và gọi thử `/health/ready`. Bước nào lỗi thì script dừng ngay và in hướng dẫn sửa. Có thể chạy lại bao nhiêu lần cũng được (idempotent).
 
@@ -91,7 +86,6 @@ Script chạy **9 bước**: kiểm tra Docker → kiểm tra Compose → sinh `
 | Swagger file-service | http://localhost:8088/api/files/docs |
 | MinIO Console | http://localhost:9001 (tài khoản: `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` trong `.env`) |
 | Hộp thư Mailpit (email xác nhận, đặt lại mật khẩu) | http://localhost:8025 |
-| Grafana *(khi bật monitoring)* | http://localhost:3000 |
 
 > Đăng ký tài khoản xong, mở **Mailpit** và bấm link trong thư "Xác nhận email". Chưa xác nhận thì chưa đăng nhập được.
 
@@ -146,7 +140,6 @@ Mọi truy cập vào tài nguyên của người khác đều trả `404` (ch�
 | Khôi phục | `.\scripts\restore.ps1 -Timestamp <thời-gian>` |
 | Xem trạng thái / log | `docker compose ps` · `docker compose logs -f <service>` |
 | Xem tài nguyên | `docker stats --no-stream` |
-| Bật giám sát | đặt `COMPOSE_PROFILES=monitoring` trong `.env` rồi chạy lại `.\scripts\init.ps1` |
 | Scale file-service | `docker compose up -d --scale file-service=3` (Nginx tự chia tải) |
 
 **Tự phục hồi**
@@ -181,7 +174,6 @@ python scripts\load_test.py --scenario login -n 60 -c 10
 local-docs-platform/
 ├─ docker-compose.yml          # toàn bộ hạ tầng (IaC)
 ├─ .env.example                # mẫu cấu hình — init sinh .env với bí mật ngẫu nhiên
-├─ docs/diagrams/              # BFD · DFD · ERD
 ├─ frontend/                   # giao diện web tĩnh (Nginx phục vụ)
 │  ├─ index.html · dashboard.html · share.html · status.html
 │  ├─ verify-email.html · forgot-password.html · reset-password.html
