@@ -1,4 +1,5 @@
 """Băm mật khẩu (bcrypt) và phát hành / kiểm tra JWT."""
+
 from datetime import datetime, timedelta, timezone
 
 import bcrypt

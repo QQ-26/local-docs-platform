@@ -1,4 +1,5 @@
 """Cấu hình test của file-service. Test KHÔNG cần MinIO thật — storage được thay bằng bản giả."""
+
 import os
 
 os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL", "postgresql://postgres:testpw@localhost:5433/testdb")

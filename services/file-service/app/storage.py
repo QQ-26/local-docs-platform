@@ -8,6 +8,7 @@ Ký bằng minio:9000 → trình duyệt không phân giải được tên "mini
 Tự thay "minio" bằng "localhost" trong URL → Host đổi → SignatureDoesNotMatch.
 → Client NỘI BỘ để thao tác dữ liệu; client CÔNG KHAI chỉ để KÝ URL (ký là phép tính tại chỗ, không gửi request).
 """
+
 import unicodedata
 from urllib.parse import quote
 

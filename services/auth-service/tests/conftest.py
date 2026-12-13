@@ -2,6 +2,7 @@
 
 ⚠️ Biến môi trường phải được đặt TRƯỚC khi import app, vì app/config.py đọc biến ngay lúc import.
 """
+
 import os
 
 os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL", "postgresql://postgres:testpw@localhost:5433/testdb")

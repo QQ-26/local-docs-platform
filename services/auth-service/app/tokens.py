@@ -5,6 +5,7 @@
   (không cần bcrypt như mật khẩu — không ai dò được không gian 2^256).
 - Mỗi token: đúng 1 mục đích, có hạn dùng, dùng xong là hết; tạo token mới thì token cũ cùng mục đích bị vô hiệu.
 """
+
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone

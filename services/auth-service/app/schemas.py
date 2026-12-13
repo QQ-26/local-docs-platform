@@ -1,4 +1,5 @@
 """Định nghĩa dữ liệu vào/ra. Pydantic tự kiểm tra — sai thì FastAPI trả 422."""
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 

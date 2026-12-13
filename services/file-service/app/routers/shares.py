@@ -9,6 +9,7 @@ Thiết kế:
   • Ngừng chia sẻ / hết hạn / tài liệu bị xóa → MỌI người nhận mất quyền truy cập ngay.
   • Tên người chia sẻ lấy từ JWT lúc tạo đường dẫn → file-service vẫn KHÔNG gọi sang auth-service.
 """
+
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -101,9 +102,7 @@ def open_share(body: ShareOpen, user: CurrentUser = Depends(get_current_user), d
     if doc.owner_id == user.id:  # chủ tài liệu tự mở đường dẫn của mình → không ghi thành "người nhận"
         return _out(share, doc, is_owner=True)
     # Mở lại lần 2, lần 3… không tạo bản ghi trùng (ON CONFLICT DO NOTHING của PostgreSQL)
-    db.execute(
-        insert(ShareRecipient).values(share_id=share.id, recipient_id=user.id).on_conflict_do_nothing()
-    )
+    db.execute(insert(ShareRecipient).values(share_id=share.id, recipient_id=user.id).on_conflict_do_nothing())
     db.commit()
     received_at = db.scalar(
         select(ShareRecipient.received_at).where(

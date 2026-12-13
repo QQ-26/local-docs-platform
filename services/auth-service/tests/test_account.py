@@ -1,4 +1,5 @@
 """Tuần 3 – Ngày 8: xác nhận email (kiểu cứng) + quên mật khẩu bằng link đặt lại."""
+
 from sqlalchemy import text
 
 from app import mailer

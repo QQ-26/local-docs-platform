@@ -1,4 +1,5 @@
 """Log có cấu trúc (JSON) + request_id + bắt lỗi chưa xử lý."""
+
 import json
 import logging
 import time
@@ -39,9 +40,7 @@ def register_middleware(app: FastAPI) -> None:
         except Exception:
             # Lỗi không lường trước: ghi traceback vào LOG, trả 500 gọn gàng cho client (không lộ chi tiết)
             logger.exception("unhandled error request_id=%s", request_id)
-            response = JSONResponse(
-                status_code=500, content={"detail": "Lỗi máy chủ nội bộ", "request_id": request_id}
-            )
+            response = JSONResponse(status_code=500, content={"detail": "Lỗi máy chủ nội bộ", "request_id": request_id})
         response.headers["X-Request-ID"] = request_id
         if request.url.path not in SKIP_PATHS:
             log_json(

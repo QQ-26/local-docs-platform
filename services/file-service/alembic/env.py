@@ -1,4 +1,5 @@
 """Alembic env — lấy DATABASE_URL từ biến môi trường, chỉ quản lý schema của service này."""
+
 import os
 from logging.config import fileConfig
 

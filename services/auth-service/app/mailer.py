@@ -3,6 +3,7 @@
 Chạy local: SMTP_HOST=mailpit — Mailpit giữ lại mọi email, xem tại http://localhost:8025.
 Triển khai thật: đổi SMTP_HOST/SMTP_PORT sang dịch vụ gửi mail (Amazon SES, Gmail...), không sửa code.
 """
+
 import logging
 import smtplib
 from email.message import EmailMessage
@@ -61,6 +62,6 @@ def send_password_changed(username: str, email: str) -> bool:
     body = (
         f"Xin chào {username},\n\n"
         "Mật khẩu tài khoản Local Docs của bạn vừa được thay đổi.\n"
-        "Nếu không phải bạn thực hiện, hãy dùng chức năng \"Quên mật khẩu\" ngay để lấy lại tài khoản.\n"
+        'Nếu không phải bạn thực hiện, hãy dùng chức năng "Quên mật khẩu" ngay để lấy lại tài khoản.\n'
     )
     return _try_send(email, "Mật khẩu của bạn vừa được thay đổi — Local Docs", body)

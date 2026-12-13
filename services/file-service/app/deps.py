@@ -1,4 +1,5 @@
 """Xác thực người dùng — file-service TỰ kiểm tra JWT, KHÔNG gọi mạng sang auth-service."""
+
 from dataclasses import dataclass
 
 import jwt

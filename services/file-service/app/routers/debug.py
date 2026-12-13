@@ -1,4 +1,5 @@
 """Endpoint MÔ PHỎNG SỰ CỐ — chỉ được gắn vào app khi ENABLE_DEBUG_ENDPOINTS=true."""
+
 import logging
 import os
 import time
