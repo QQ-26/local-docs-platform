@@ -1,5 +1,7 @@
 # Local Docs Platform
 
+![CI](https://github.com/QQ-26/local-docs-platform/actions/workflows/ci.yml/badge.svg)
+
 Hạ tầng **microservices chạy cục bộ**, dựng và vận hành tự động bằng **Docker Compose**: áp dụng cho một hệ thống quản lý tài liệu.
 Có 2 microservice FastAPI (định danh, tài liệu), dùng Nginx làm API Gateway, PostgreSQL làm CSDL và MinIO làm kho file (tương thích S3). Toàn bộ hệ thống cài đặt bằng **một lệnh**, có sao lưu/phục hồi và tự phục hồi khi container chết hoặc treo.
 
@@ -39,6 +41,7 @@ Có 2 microservice FastAPI (định danh, tài liệu), dùng Nginx làm API Gat
 
   Lớp vận hành: autoheal (restart container TREO) · minio-init (tạo bucket, backup/restore file)
                 mailpit (SMTP giả + hộp thư web)
+  Giám sát (profile "monitoring"): Prometheus (kéo /metrics) · cAdvisor (CPU/RAM container) · Grafana
 ```
 
 ### Tương đương trên AWS
@@ -86,6 +89,10 @@ Script chạy **9 bước**: kiểm tra Docker → kiểm tra Compose → sinh `
 | Swagger file-service | http://localhost:8088/api/files/docs |
 | MinIO Console | http://localhost:9001 (tài khoản: `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` trong `.env`) |
 | Hộp thư Mailpit (email xác nhận, đặt lại mật khẩu) | http://localhost:8025 |
+| Grafana: dashboard **Doc Platform - Tổng quan** (chỉ khi bật giám sát) | http://localhost:3000 (`admin` / `GRAFANA_ADMIN_PASSWORD` trong `.env`) |
+| Prometheus (chỉ khi bật giám sát) | http://localhost:9090/targets |
+
+**Bật giám sát:** trong `.env` sửa thành `COMPOSE_PROFILES=monitoring` rồi chạy `docker compose up -d --wait`. Dashboard Grafana được nạp tự động từ `infra/grafana/provisioning/`, không cần tạo tay.
 
 > Đăng ký tài khoản xong, mở **Mailpit** và bấm link trong thư "Xác nhận email". Chưa xác nhận thì chưa đăng nhập được.
 
@@ -164,7 +171,22 @@ python scripts\smoke_test.py --base http://localhost:8088 --mailpit http://local
 
 # Bắn tải: xem rate limit trả 429
 python scripts\load_test.py --scenario login -n 60 -c 10
+
+# Lint + định dạng (cấu hình trong ruff.toml)
+ruff check services ; ruff format --check services
 ```
+
+### CI (GitHub Actions)
+
+Mỗi lần push lên `main`, `.github/workflows/ci.yml` chạy 5 job:
+
+| Job | Việc |
+|---|---|
+| `lint` | `ruff check` + `ruff format --check` |
+| `test` | pytest + coverage cho từng service, với Postgres thật (service container) |
+| `build` | build image 2 service bằng Buildx, có cache |
+| `integration` | chạy **chính** `scripts/init.sh --ci` mà người dùng chạy, rồi `smoke_test.py` end-to-end |
+| `security` | Trivy quét lỗ hổng `CRITICAL`/`HIGH` của 2 image (chỉ báo cáo, chưa chặn pipeline) |
 
 ---
 
@@ -172,7 +194,9 @@ python scripts\load_test.py --scenario login -n 60 -c 10
 
 ```
 local-docs-platform/
+├─ .github/workflows/ci.yml    # CI: lint · test · build · integration · Trivy
 ├─ docker-compose.yml          # toàn bộ hạ tầng (IaC)
+├─ ruff.toml                   # cấu hình lint/format
 ├─ .env.example                # mẫu cấu hình — init sinh .env với bí mật ngẫu nhiên
 ├─ frontend/                   # giao diện web tĩnh (Nginx phục vụ)
 │  ├─ index.html · dashboard.html · share.html · status.html
@@ -180,7 +204,9 @@ local-docs-platform/
 │  └─ css/ · js/
 ├─ infra/
 │  ├─ nginx/                   # nginx.conf, proxy_common.conf
-│  └─ postgres/init/           # tạo role + schema riêng cho từng service
+│  ├─ postgres/init/           # tạo role + schema riêng cho từng service
+│  ├─ prometheus/              # prometheus.yml (tự phát hiện bản sao khi scale)
+│  └─ grafana/provisioning/    # datasource + dashboard nạp tự động
 ├─ scripts/                    # init · teardown · backup · restore · smoke_test · load_test
 └─ services/
    ├─ auth-service/            # FastAPI: app/, alembic/, tests/, Dockerfile
