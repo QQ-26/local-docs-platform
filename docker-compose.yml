@@ -238,7 +238,7 @@ services:
         limits: { cpus: "0.50", memory: 256M }
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: ghcr.io/google/cadvisor:0.61.1       # bản ≥ 0.5x mới đọc được containerd image store của Docker 29 (v0.49 không ra tên container)
     profiles: ["monitoring"]
     privileged: true
     devices: ["/dev/kmsg"]                      # trên WSL2 nếu lỗi thì xóa dòng này
