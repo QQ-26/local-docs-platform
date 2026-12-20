@@ -6,42 +6,75 @@
   <title>Tài liệu của tôi — Local Docs</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
+<body class="app">
   <header class="topbar">
-    <strong>📁 Local Docs</strong>
-    <span id="who" class="muted"></span>
+    <a class="brand" href="/dashboard.html">
+      <span class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+      </span>
+      Local Docs
+    </a>
     <nav>
-      <a href="/status.html">Trạng thái</a>
-      <button id="btn-logout" type="button">Đăng xuất</button>
+      <span id="who" class="who"></span>
+      <a class="nav-link" href="/status.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <span>Trạng thái hệ thống</span>
+      </a>
+      <button id="btn-logout" class="btn-ghost" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        <span>Đăng xuất</span>
+      </button>
     </nav>
   </header>
 
   <main class="container">
-    <section class="card">
-      <h2>Tải tài liệu lên</h2>
-      <form id="form-upload">
-        <input type="file" id="file" required>
-        <button class="primary" type="submit">Upload</button>
-      </form>
-      <p id="upload-target" class="small muted"></p>   <!-- v3.3 — Ngày 11: đang tải vào thư mục nào -->
+    <div class="page-head">
+      <h1>Kho tài liệu</h1>
+      <p>Tải lên, sắp xếp theo thư mục, tìm kiếm và chia sẻ tài liệu của bạn.</p>
+    </div>
+
+    <section class="card upload-card">
+      <div class="upload-row">
+        <div class="upload-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+        </div>
+        <div class="upload-info">
+          <h2>Tải tài liệu lên</h2>
+          <p id="upload-target" class="small muted"></p>
+          <p class="small muted">Tối đa 50 MB · PDF, Word, Excel, PowerPoint, ảnh, TXT, CSV, ZIP</p>
+        </div>
+        <form id="form-upload">
+          <input type="file" id="file" required>
+          <button class="primary" type="submit">Tải lên</button>
+        </form>
+      </div>
       <progress id="progress" max="100" value="0" hidden></progress>
       <p id="message" class="message" role="alert"></p>
     </section>
 
     <section class="card">
-      <h2>Tài liệu của tôi <span id="total" class="muted"></span></h2>
-      <!-- v3.3 — Ngày 10: ô tìm kiếm + nút lọc theo loại · Ngày 11: nút tạo thư mục -->
+      <div class="card-head">
+        <h2>Tài liệu của tôi <span id="total" class="count"></span></h2>
+        <button id="btn-new-folder" class="btn-soft" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>
+          Thư mục mới
+        </button>
+      </div>
       <div class="toolbar">
-        <input id="search" type="search" maxlength="100" autocomplete="off"
-               placeholder="Tìm theo tên tài liệu… (gõ không dấu cũng được)">
-        <button id="btn-new-folder" type="button">+ Thư mục mới</button>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search" type="search" maxlength="100" autocomplete="off"
+                 placeholder="Tìm theo tên tài liệu… (gõ không dấu cũng được)">
+        </div>
       </div>
       <div id="type-filter" class="chips" role="group" aria-label="Lọc theo loại tài liệu"></div>
-      <nav id="crumbs" class="crumbs" aria-label="Thư mục đang mở"></nav>   <!-- v3.3 — Ngày 11 -->
-      <table>
-        <thead><tr><th>Tên</th><th>Kích thước</th><th>Ngày tải lên</th><th></th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
+      <nav id="crumbs" class="crumbs" aria-label="Thư mục đang mở"></nav>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Tên</th><th>Kích thước</th><th>Ngày tải lên</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
       <div class="pager">
         <button id="prev" type="button">‹ Trước</button>
         <span id="page-info" class="muted"></span>
@@ -49,17 +82,21 @@
       </div>
     </section>
 
-    <!-- v3.2 — Tuần 3, Ngày 9: mục "Được chia sẻ với tôi" -->
+    <!-- Tài liệu người khác chia sẻ cho mình -->
     <section class="card">
-      <h2>Được chia sẻ với tôi <span id="shared-total" class="muted"></span></h2>
-      <table>
-        <thead><tr><th>Tên file</th><th>Người chia sẻ</th><th>Kích thước</th><th>Hết hạn</th><th></th></tr></thead>
-        <tbody id="shared-rows"></tbody>
-      </table>
+      <div class="card-head">
+        <h2>Được chia sẻ với tôi <span id="shared-total" class="count"></span></h2>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Tên file</th><th>Người chia sẻ</th><th>Kích thước</th><th>Hết hạn</th><th></th></tr></thead>
+          <tbody id="shared-rows"></tbody>
+        </table>
+      </div>
     </section>
   </main>
 
-  <!-- v3.2: hộp thoại tạo đường dẫn chia sẻ -->
+  <!-- Hộp thoại tạo đường dẫn chia sẻ -->
   <dialog id="dlg-share">
     <h2>Chia sẻ tài liệu</h2>
     <p id="share-name" class="muted small"></p>
@@ -74,14 +111,14 @@
     <div id="share-result" class="card-inset" hidden>
       <p class="small">Gửi đường dẫn này cho người nhận (người nhận phải đăng nhập). Hết hạn lúc <strong id="share-expires"></strong>.</p>
       <input id="share-link" readonly>
-      <p class="small muted">⚠️ Đường dẫn chỉ hiện <strong>một lần</strong> — máy chủ chỉ lưu bản băm nên không xem lại được.</p>
+      <p class="small muted">Đường dẫn chỉ hiện một lần: máy chủ chỉ lưu bản băm nên không xem lại được.</p>
       <button id="btn-copy-link" type="button">Sao chép</button>
     </div>
     <p id="share-msg" class="message" role="alert"></p>
     <div class="dialog-actions"><button id="btn-close-share" type="button">Đóng</button></div>
   </dialog>
 
-  <!-- v3.3 — Ngày 11: hộp thoại chuyển tài liệu sang thư mục khác -->
+  <!-- Hộp thoại chuyển tài liệu sang thư mục khác -->
   <dialog id="dlg-move">
     <h2>Di chuyển tài liệu</h2>
     <p id="move-name" class="muted small"></p>
