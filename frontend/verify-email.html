@@ -1,24 +1,28 @@
 <!doctype html>
+<!-- Trang mở ra khi bấm đường dẫn xác nhận trong email. js/account.js thấy data-page="verify" thì
+     tự gửi mã lên máy chủ rồi hiện kết quả. -->
+
 <html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Xác nhận email — Local Docs</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=3">
 </head>
 <body class="center" data-page="verify">
   <main class="card">
     <div class="brand">
       <span class="brand-logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
       </span>
       Local Docs
     </div>
     <h2>Xác nhận email</h2>
+    <!-- Chỗ hiện kết quả xác nhận. -->
     <p id="message" class="message" role="alert">Đang xác nhận…</p>
     <p class="page-foot"><a href="/index.html">← Về trang đăng nhập</a></p>
   </main>
-  <script src="/js/api.js"></script>
-  <script src="/js/account.js"></script>
+  <script src="/js/api.js?v=3"></script>
+  <script src="/js/account.js?v=2"></script>
 </body>
 </html>

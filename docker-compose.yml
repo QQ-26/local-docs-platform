@@ -1,91 +1,136 @@
-# =====================================================================
-#  docker-compose.yml — Toàn bộ hạ tầng được mô tả bằng code (IaC)
-#  Cài đặt:  .\scripts\init.ps1        Tắt:  .\scripts\teardown.ps1
-# =====================================================================
+# File này là gì: bản thiết kế của toàn bộ hệ thống. Nó liệt kê mọi container cần chạy, mỗi container
+# dùng phần mềm nào, nối mạng ra sao, lưu dữ liệu ở đâu. Docker Compose đọc file này rồi dựng tất cả
+# lên. Cách mô tả hạ tầng bằng một tệp chữ như vậy gọi là Infrastructure as Code.
+#
+# Vài từ cần biết trước khi đọc:
+# - Image là bản đóng gói sẵn của một phần mềm, giống đĩa cài đặt.
+# - Container là image đang chạy, giống phần mềm đã mở lên. Một image mở được nhiều container.
+# - Volume là chỗ lưu dữ liệu nằm ngoài container, xóa container thì dữ liệu vẫn còn.
+# - Cổng 8088:80 nghĩa là cổng 8088 trên máy nối vào cổng 80 của container.
+# - ${TEN_BIEN} nghĩa là lấy giá trị của biến đó trong file .env.
+#
+# Cài đặt bằng .\scripts\init.ps1, tắt bằng .\scripts\teardown.ps1.
+
+# Tên chung của dự án. Mọi container, volume và mạng đều mang tiền tố doc-platform.
 name: doc-platform
 
-# ---------- Các khối cấu hình dùng chung (YAML anchor) ----------
+# ---- Khối cấu hình dùng chung ----
+# Dấu & đặt tên cho một khối, dấu * chép khối đó sang chỗ khác. Nhờ vậy chỉ viết một lần.
+# Khối này giới hạn nhật ký: mỗi container giữ tối đa 3 tệp, mỗi tệp 10 MB, để không đầy ổ cứng.
 x-logging: &default-logging
   driver: json-file
-  options: { max-size: "10m", max-file: "3" }   # mỗi container tối đa 3 file log x 10 MB
+  options: { max-size: "10m", max-file: "3" }
 
-x-app-common: &app-common                       # dùng lại bằng:  <<: *app-common
-  restart: unless-stopped                       # tiến trình thoát → Docker khởi động lại
+# Khối dùng chung cho nginx và hai dịch vụ tự viết.
+x-app-common: &app-common
+  # Chương trình tự thoát vì lỗi thì Docker bật lại. Chỉ không bật lại khi chính ta dừng nó.
+  restart: unless-stopped
+  # Đưa container vào mạng riêng tên backend, khai báo ở cuối file.
   networks: [backend]
+  # Dán nhãn để container autoheal biết phải trông chừng container này.
   labels:
-    autoheal: "true"                            # autoheal theo dõi các container có nhãn này
+    autoheal: "true"
   logging: *default-logging
+  # Giới hạn tài nguyên: tối đa nửa nhân CPU và 384 MB RAM, để một container lỗi không làm treo cả
+  # máy.
   deploy:
     resources:
-      limits: { cpus: "0.50", memory: 384M }    # nửa core CPU, 384 MB RAM
+      limits: { cpus: "0.50", memory: 384M }
 
 services:
-  # ═══════════════════════════ GATEWAY ═══════════════════════════
+  # ==== 1. NGINX: cổng vào duy nhất của hệ thống, giống quầy lễ tân ====
+  # Mọi yêu cầu từ trình duyệt đều đến đây trước, rồi được chuyển tới đúng dịch vụ.
   nginx:
+    # Dòng này chép toàn bộ khối app-common ở trên vào đây.
     <<: *app-common
+    # Dùng image nginx có sẵn, ghi rõ phiên bản để lần nào cài cũng giống nhau.
     image: nginx:1.27-alpine
+    # Nếu .env không có GATEWAY_PORT thì dùng số mặc định 8088.
     ports:
       - "${GATEWAY_PORT:-8088}:80"
+    # Gắn tệp trên máy vào trong container. Chữ ro là read-only, container chỉ được đọc, không được
+    # sửa.
     volumes:
       - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./infra/nginx/proxy_common.conf:/etc/nginx/proxy_common.conf:ro
       - ./frontend:/usr/share/nginx/html:ro
+    # Chỉ bật Nginx sau khi hai dịch vụ phía sau đã khỏe, tức là healthy.
     depends_on:
       auth-service: { condition: service_healthy }
       file-service: { condition: service_healthy }
+    # Kiểm tra sức khỏe: cứ 10 giây gọi thử địa chỉ /healthz một lần. Hỏng 3 lần liên tiếp thì bị đánh
+    # dấu unhealthy. start_period là 5 giây đầu chưa tính lỗi vì đang khởi động.
+    # Dùng 127.0.0.1 thay vì localhost vì trong container này localhost có thể hiểu thành địa chỉ kiểu
+    # IPv6.
     healthcheck:
-      # nginx:alpine có wget (busybox), KHÔNG có curl. Dùng 127.0.0.1 vì localhost có thể là IPv6
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/healthz"]
       interval: 10s
       timeout: 3s
       retries: 3
       start_period: 5s
-    deploy:                                     # ghi đè giới hạn chung: Nginx cần rất ít tài nguyên
+    # Nginx rất nhẹ nên ghi đè giới hạn chung bằng con số nhỏ hơn.
+    deploy:
       resources:
         limits: { cpus: "0.25", memory: 64M }
 
-  # ═══════════════════════════ MICROSERVICES ═══════════════════════════
+  # ==== 2. AUTH-SERVICE: dịch vụ tài khoản, tự viết bằng Python ====
+  # Lo việc đăng ký, xác nhận email, đăng nhập, quên mật khẩu.
   auth-service:
     <<: *app-common
+    # Không tải image có sẵn mà tự đóng gói từ mã nguồn trong thư mục này, theo tệp Dockerfile.
     build: ./services/auth-service
     image: doc-platform/auth-service:dev
-    environment:                                # chỉ đưa những biến service này CẦN (đặc quyền tối thiểu)
+    # Các biến truyền vào chương trình. Chỉ đưa đúng những gì dịch vụ này cần, ví dụ không đưa mật
+    # khẩu kho tệp.
+    environment:
       SERVICE_NAME: auth-service
+      # Địa chỉ cơ sở dữ liệu, đọc theo thứ tự: loại, tài khoản, mật khẩu, tên máy, cổng, tên cơ sở dữ
+      # liệu. Trong mạng Docker, tên container chính là tên máy, nên chỗ này ghi postgres.
       DATABASE_URL: postgresql://auth_user:${AUTH_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
       JWT_ALGORITHM: ${JWT_ALGORITHM}
       JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES}
       JWT_ISSUER: ${JWT_ISSUER}
-      ROOT_PATH: /api/auth                      # tiền tố mà Nginx đã cắt — để Swagger chạy đúng
+      # Nginx đã cắt phần /api/auth trước khi chuyển tới. Biến này báo lại phần bị cắt để trang tài
+      # liệu API hiển thị đúng.
+      ROOT_PATH: /api/auth
       ENABLE_DEBUG_ENDPOINTS: ${ENABLE_DEBUG_ENDPOINTS}
       LOG_LEVEL: ${LOG_LEVEL}
-      # Tuần 3 – Ngày 8: gửi email xác nhận / đặt lại mật khẩu. ":-" = giá trị mặc định nếu .env chưa có biến
+      # Cấu hình gửi email. Dấu :- nghĩa là nếu .env chưa có biến này thì dùng giá trị viết phía sau.
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
       MAIL_FROM: "${MAIL_FROM:-Local Docs <no-reply@localdocs.local>}"
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8088}
+    # Chờ cơ sở dữ liệu khỏe rồi mới chạy. Cố ý không chờ mailpit, vì hộp thư hỏng thì việc đăng ký
+    # vẫn phải chạy được.
     depends_on:
       postgres: { condition: service_healthy }
-      # ⭐ CỐ Ý không phụ thuộc mailpit: mail lỗi thì đăng ký vẫn chạy, chỉ việc gửi mail thất bại
+    # Gọi thử /health/live bằng Python, vì image này không có sẵn lệnh curl. Địa chỉ này không đụng
+    # tới cơ sở dữ liệu, nên cơ sở dữ liệu hỏng thì dịch vụ không bị khởi động lại oan.
     healthcheck:
-      # python:slim KHÔNG có curl → dùng Python. Gọi /health/live (KHÔNG chạm DB) để DB chết không gây restart nhầm
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8001/health/live', timeout=3).status == 200 else 1)"]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 20s
 
+  # ==== 3. FILE-SERVICE: dịch vụ tài liệu, tự viết bằng Python ====
+  # Lo việc tải lên, tải xuống, tìm kiếm, thư mục và chia sẻ.
+  # Cố ý không đặt container_name. Đặt tên cố định thì không thể chạy cùng lúc nhiều bản của dịch vụ
+  # này.
   file-service:
     <<: *app-common
     build: ./services/file-service
     image: doc-platform/file-service:dev
-    # ⚠️ KHÔNG đặt container_name — nếu có sẽ không scale được (--scale file-service=3)
     environment:
       SERVICE_NAME: file-service
       DATABASE_URL: postgresql://files_user:${FILES_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      JWT_SECRET: ${JWT_SECRET}                 # tự xác minh token, không gọi auth-service
+      # Cùng chìa khóa với auth-service, nhờ đó tự soát được vé đăng nhập mà không cần hỏi
+      # auth-service.
+      JWT_SECRET: ${JWT_SECRET}
       JWT_ALGORITHM: ${JWT_ALGORITHM}
       JWT_ISSUER: ${JWT_ISSUER}
+      # Thông tin để kết nối kho tệp MinIO.
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: ${MINIO_BUCKET}
@@ -93,10 +138,15 @@ services:
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
       MINIO_URL_EXPIRE_SECONDS: ${MINIO_URL_EXPIRE_SECONDS}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB}
+      # Tệp .env cũ chưa có dòng này thì dùng 5120 MB, tức 5 GB.
+      STORAGE_QUOTA_MB: ${STORAGE_QUOTA_MB:-5120}
       ROOT_PATH: /api/files
       ENABLE_DEBUG_ENDPOINTS: ${ENABLE_DEBUG_ENDPOINTS}
       LOG_LEVEL: ${LOG_LEVEL}
+    # Dịch vụ này cần cả cơ sở dữ liệu lẫn kho tệp.
     depends_on:
+      # ==== 4. POSTGRES: cơ sở dữ liệu, lưu thông tin dạng bảng như Excel ====
+      # Lưu tài khoản, tên tài liệu, thư mục, lượt chia sẻ. Nội dung tệp thì nằm ở MinIO.
       postgres: { condition: service_healthy }
       minio:    { condition: service_healthy }
     healthcheck:
@@ -106,20 +156,23 @@ services:
       retries: 3
       start_period: 20s
 
-  # ═══════════════════════════ HẠ TẦNG ═══════════════════════════
   postgres:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}     # đọc bởi infra/postgres/init/01-init-roles.sh
+      # Hai mật khẩu này được script 01-init-roles.sh dùng để tạo hai tài khoản riêng.
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
       FILES_DB_PASSWORD: ${FILES_DB_PASSWORD}
+    # Dữ liệu nằm trong volume pgdata. Thư mục init chứa script tự chạy một lần ở lần khởi động đầu
+    # tiên.
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
-    # KHÔNG mở cổng ra host. Cần debug từ máy thì tạm bỏ # ở dòng dưới (chỉ mở cho 127.0.0.1)
-    # ports: ["127.0.0.1:5432:5432"]
+    # Cố ý không có mục ports, nên từ ngoài mạng Docker không ai kết nối thẳng được vào cơ sở dữ liệu.
+    # pg_isready là lệnh có sẵn để hỏi cơ sở dữ liệu đã sẵn sàng chưa. Hai dấu $$ để Compose giữ
+    # nguyên một dấu $ cho lệnh bên trong container.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -133,17 +186,20 @@ services:
       resources:
         limits: { cpus: "1.0", memory: 512M }
 
+  # ==== 5. MINIO: kho chứa nội dung tệp, hoạt động giống dịch vụ S3 của Amazon ====
   minio:
-    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z   # Tuần 4 Ngày 5: ghim đúng bản đang chạy (minio --version)
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    # Chạy ở chế độ máy chủ, lưu dữ liệu vào /data và mở trang quản trị ở cổng 9001.
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     volumes:
       - miniodata:/data
+    # Cổng 9000 bắt buộc phải mở vì trình duyệt tải tệp thẳng từ kho. Cổng 9001 là trang quản trị.
     ports:
-      - "9000:9000"                             # API S3 — BẮT BUỘC: trình duyệt tải file qua presigned URL
-      - "9001:9001"                             # Console quản trị
+      - "9000:9000"
+      - "9001:9001"
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
       interval: 5s
@@ -157,16 +213,18 @@ services:
       resources:
         limits: { cpus: "1.0", memory: 512M }
 
-  # ───── Tuần 3 – Ngày 8: máy chủ SMTP giả + hộp thư web ─────
+  # ==== 6. MAILPIT: hộp thư giả để xem email mà hệ thống gửi ====
   mailpit:
     image: axllent/mailpit:v1.34.0
     environment:
-      MP_MAX_MESSAGES: 500                      # giữ tối đa 500 email, cũ hơn tự xóa
+      # Giữ tối đa 500 thư, thư cũ hơn tự xóa.
+      MP_MAX_MESSAGES: 500
+    # Chỉ máy này xem được, vì trong thư có đường dẫn đặt lại mật khẩu. Cổng gửi thư 1025 không mở ra
+    # ngoài, chỉ auth-service trong mạng backend gửi vào.
     ports:
-      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"   # hộp thư web — CHỈ mở cho máy mình (có link đặt lại mật khẩu)
-    # Cổng SMTP 1025 KHÔNG mở ra host: chỉ container trong mạng backend (auth-service) gửi mail vào
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     healthcheck:
-      test: ["CMD", "/mailpit", "readyz"]       # image có sẵn lệnh kiểm tra, không cần curl/wget
+      test: ["CMD", "/mailpit", "readyz"]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -178,16 +236,20 @@ services:
       resources:
         limits: { cpus: "0.25", memory: 64M }
 
-  # ───── Container "một lần": tạo bucket; dùng lại cho backup/restore ─────
+  # ==== 7. MINIO-INIT: container chạy một lần rồi tự tắt ====
+  # Tạo ngăn chứa documents trong kho. Ngoài ra còn được mượn để sao lưu và khôi phục tệp.
   minio-init:
-    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z   # dùng công cụ mc có sẵn trong image MinIO
-    profiles: ["tools"]                         # không chạy khi "up"; chỉ chạy khi "docker compose run"
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    # Có profile thì không tự chạy khi bật hệ thống, chỉ chạy khi được gọi đích danh.
+    profiles: ["tools"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: ${MINIO_BUCKET}
     depends_on:
       minio: { condition: service_healthy }
+    # Bốn lệnh bên dưới lần lượt: dừng ngay nếu có lỗi, đăng nhập vào kho, tạo ngăn chứa nếu chưa có,
+    # đặt ngăn chứa ở chế độ riêng tư. mc là công cụ dòng lệnh của MinIO.
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -201,25 +263,35 @@ services:
     networks: [backend]
     logging: *default-logging
 
-  # ───── Tự phục hồi container TREO (Docker không tự làm việc này) ─────
+  # ==== 8. AUTOHEAL: người trực, thấy container bị treo thì khởi động lại ====
+  # Docker chỉ tự bật lại container đã tắt. Container treo thì vẫn đang chạy nên Docker không làm gì,
+  # vì vậy cần thêm autoheal.
   autoheal:
-    # Tag số phiên bản mới nhất (1.2.0) đã cũ từ 2021 → ghim theo DIGEST của bản đã kiểm thử
+    # Ghi mã sha256 thay cho số phiên bản để luôn dùng đúng bản đã thử nghiệm.
     image: willfarrell/autoheal@sha256:1d52ebe5f2e4f912ab872030adc1c8b4bf75305468795f574a56b409494a8594
     environment:
-      AUTOHEAL_CONTAINER_LABEL: autoheal        # chỉ theo dõi container có nhãn autoheal=true
-      AUTOHEAL_INTERVAL: 5                      # 5 giây kiểm tra 1 lần
-      AUTOHEAL_START_PERIOD: 30                 # chờ 30 giây sau khi autoheal khởi động
+      # Chỉ trông các container có nhãn autoheal bằng true.
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      # Cứ 5 giây kiểm tra một lần.
+      AUTOHEAL_INTERVAL: 5
+      # Chờ 30 giây sau khi bật rồi mới bắt đầu trông.
+      AUTOHEAL_START_PERIOD: 30
+      # Cho container 10 giây để tự dừng trước khi bị buộc dừng.
       AUTOHEAL_DEFAULT_STOP_TIMEOUT: 10
+    # docker.sock là đường điều khiển Docker. Có nó autoheal mới ra lệnh khởi động lại được. Đây là
+    # quyền rất lớn, một đánh đổi về bảo mật cần nêu khi vấn đáp.
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock   # ⚠️ cần socket Docker để ra lệnh restart (đánh đổi bảo mật)
-    network_mode: none                          # không cần mạng → không cho mạng
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Container này không cần mạng nên cắt mạng luôn cho an toàn.
+    network_mode: none
     restart: unless-stopped
     logging: *default-logging
     deploy:
       resources:
         limits: { cpus: "0.10", memory: 64M }
 
-  # ═══════════════════ GIÁM SÁT — profile "monitoring" (Tier 2) ═══════════════════
+  # ==== 9. GIÁM SÁT: ba container dưới đây chỉ chạy khi COMPOSE_PROFILES=monitoring ====
+  # Prometheus cứ 15 giây đi hỏi số liệu từng dịch vụ một lần rồi lưu lại, giữ trong 2 ngày.
   prometheus:
     image: prom/prometheus:v2.55.1
     profiles: ["monitoring"]
@@ -237,11 +309,14 @@ services:
       resources:
         limits: { cpus: "0.50", memory: 256M }
 
+  # cAdvisor đo CPU và RAM của từng container.
   cadvisor:
-    image: ghcr.io/google/cadvisor:0.61.1       # bản ≥ 0.5x mới đọc được containerd image store của Docker 29 (v0.49 không ra tên container)
+    # Dùng bản mới vì bản 0.49 không đọc được tên container trên Docker 29.
+    image: ghcr.io/google/cadvisor:0.61.1
     profiles: ["monitoring"]
+    # Cần quyền cao và đọc nhiều thư mục hệ thống thì mới đo được các container khác.
     privileged: true
-    devices: ["/dev/kmsg"]                      # trên WSL2 nếu lỗi thì xóa dòng này
+    devices: ["/dev/kmsg"]
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
@@ -255,18 +330,25 @@ services:
       resources:
         limits: { cpus: "0.30", memory: 192M }
 
+  # Grafana lấy số liệu từ Prometheus để vẽ biểu đồ.
   grafana:
     image: grafana/grafana:11.3.0
     profiles: ["monitoring"]
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      # Không cho người lạ tự đăng ký tài khoản Grafana.
       GF_USERS_ALLOW_SIGN_UP: "false"
+    # Nạp sẵn nguồn dữ liệu và biểu đồ từ tệp trong thư mục infra/grafana, không phải bấm tạo tay.
+    # ---- Khai báo các volume, tức nơi lưu dữ liệu lâu dài ----
+    # Lần lượt cho cơ sở dữ liệu, kho tệp, số liệu Prometheus và cấu hình Grafana.
     volumes:
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
       - grafanadata:/var/lib/grafana
     ports: ["3000:3000"]
     depends_on: [prometheus]
     restart: unless-stopped
+    # ---- Khai báo mạng riêng ----
+    # Kiểu bridge là mạng nội bộ trên một máy. Các container trong mạng gọi nhau bằng tên.
     networks: [backend]
     logging: *default-logging
     deploy:

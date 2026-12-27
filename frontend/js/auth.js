@@ -1,5 +1,9 @@
-if (getToken()) window.location.href = takeReturnPage();   // đã đăng nhập → vào thẳng dashboard (hoặc trang chia sẻ đang mở dở — v3.2)
+// Điều khiển trang đăng nhập và đăng ký (index.html).
 
+// Đã đăng nhập rồi thì vào thẳng trang chính.
+if (getToken()) window.location.href = takeReturnPage();
+
+// Lấy các phần tử trên trang để điều khiển. id ở đây trùng với id trong index.html.
 const msg = document.getElementById("message");
 const formLogin = document.getElementById("form-login");
 const formRegister = document.getElementById("form-register");
@@ -7,8 +11,10 @@ const formResend = document.getElementById("form-resend");
 const tabLogin = document.getElementById("tab-login");
 const tabRegister = document.getElementById("tab-register");
 
+// Hiện một câu thông báo, màu xanh nếu thành công, màu đỏ nếu lỗi.
 function show(text, ok = false) { msg.textContent = text; msg.className = "message " + (ok ? "ok" : "error"); }
 
+// Chuyển qua lại giữa hai thẻ Đăng nhập và Đăng ký.
 function switchTab(toLogin) {
   formLogin.hidden = !toLogin;
   formRegister.hidden = toLogin;
@@ -20,12 +26,13 @@ function switchTab(toLogin) {
 tabLogin.onclick = () => switchTab(true);
 tabRegister.onclick = () => switchTab(false);
 
-// Tuần 3 – Ngày 8: hiện ô "Gửi lại email xác nhận"
+// Hiện ô gửi lại email xác nhận.
 function showResend(email = "") {
   formResend.hidden = false;
   if (email) formResend.email.value = email;
 }
 
+// Khi bấm nút Đăng nhập. preventDefault để trang không tải lại theo thói quen cũ của trình duyệt.
 formLogin.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = new FormData(formLogin);
@@ -34,14 +41,17 @@ formLogin.addEventListener("submit", async (e) => {
       method: "POST", auth: false,
       body: { username: f.get("username"), password: f.get("password") },
     });
+    // Đúng mật khẩu thì cất vé rồi vào trang chính, hoặc quay lại trang đang mở dở.
     setToken(data.access_token);
-    window.location.href = takeReturnPage();   // v3.2: quay lại trang chia sẻ nếu đang mở dở
+    window.location.href = takeReturnPage();
   } catch (err) {
     show(err.message);
-    if (err.status === 403) showResend();   // đúng mật khẩu nhưng email chưa xác nhận
+    // Mật khẩu đúng nhưng email chưa xác nhận thì hiện ô gửi lại thư.
+    if (err.status === 403) showResend();
   }
 });
 
+// Khi bấm nút Tạo tài khoản. Thành công thì chuyển về thẻ đăng nhập và điền sẵn tên.
 formRegister.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = new FormData(formRegister);
@@ -61,6 +71,7 @@ formRegister.addEventListener("submit", async (e) => {
   } catch (err) { show(err.message); }
 });
 
+// Khi bấm nút Gửi lại email xác nhận.
 formResend.addEventListener("submit", async (e) => {
   e.preventDefault();
   try {

@@ -1,3 +1,6 @@
+# Những thứ không chép vào image khi đóng gói: thư viện cài trên máy, tệp tạm, bài kiểm thử và file
+# mật khẩu .env. Nhờ vậy image nhỏ hơn và không lộ bí mật.
+
 .venv/
 venv/
 __pycache__/

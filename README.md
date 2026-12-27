@@ -5,7 +5,7 @@
 Hạ tầng **microservices chạy cục bộ**, dựng và vận hành tự động bằng **Docker Compose**: áp dụng cho một hệ thống quản lý tài liệu.
 Có 2 microservice FastAPI (định danh, tài liệu), dùng Nginx làm API Gateway, PostgreSQL làm CSDL và MinIO làm kho file (tương thích S3). Toàn bộ hệ thống cài đặt bằng **một lệnh**, có sao lưu/phục hồi và tự phục hồi khi container chết hoặc treo.
 
-**Chức năng người dùng:** đăng ký (có xác nhận email), đăng nhập (JWT), quên mật khẩu bằng link đặt lại · upload / tải xuống (presigned URL) / xóa tài liệu · **chia sẻ qua đường dẫn** có hạn và mục *"Được chia sẻ với tôi"* · **tìm theo tên** (gõ không dấu vẫn ra) và **lọc theo loại** · **thư mục** lồng nhau, chuyển tài liệu giữa các thư mục.
+**Chức năng người dùng:** đăng ký (có xác nhận email), đăng nhập (JWT), quên mật khẩu bằng link đặt lại · upload / tải xuống (presigned URL) tài liệu · **thùng rác** khôi phục được tài liệu đã xóa · **chia sẻ tài liệu hoặc cả thư mục qua đường dẫn** có hạn, dán đường dẫn để nhận, xem ai đã nhận và ngừng với từng người · **tìm theo tên** trong tất cả tài liệu (gõ không dấu vẫn ra), **lọc theo loại**, **sắp xếp theo thời gian**, xem dạng **danh sách hoặc lưới** có hình xem trước · **chọn nhiều tài liệu** để tải xuống thành một tệp zip hoặc xóa · **tải cả thư mục** thành tệp zip giữ nguyên thư mục con · **thư mục** lồng nhau, chuyển tài liệu giữa các thư mục.
 
 ---
 
@@ -121,14 +121,25 @@ Nginx **cắt tiền tố** trước khi chuyển tiếp: trình duyệt gọi `
 |---|---|---|
 | POST | `/upload` | multipart `file` (+ `folder_id` tùy chọn), tối đa 50 MB |
 | GET | `/?page=&size=&q=&type=&folder=` | Danh sách tài liệu của mình. `q`: tìm theo tên (không dấu được) · `type`: `pdf` `word` `excel` `powerpoint` `image` `other` · `folder`: `root` hoặc id (bỏ trống = toàn bộ kho) |
+| GET | `/browse?view=&q=&type=&folder=&sort=&page=&size=` | Danh sách của trang chính. `view`: `home` (gộp của mình và được chia sẻ) `mine` `shared` `trash` · `sort`: `newest` `oldest` · `share`: mở một thư mục được chia sẻ · kèm số đếm theo loại |
 | GET | `/stats` | Số tài liệu theo từng nhóm |
+| GET | `/storage` | Dung lượng đã dùng và hạn mức của mình (mặc định 5 GB, đổi bằng `STORAGE_QUOTA_MB`), tính cả thùng rác |
 | GET | `/{id}/download` | Presigned URL (hết hạn sau 15 phút) |
 | PATCH | `/{id}` | Chuyển tài liệu `{folder_id}` (`null` = về gốc) |
-| DELETE | `/{id}` | Xóa tài liệu |
-| POST · DELETE | `/{id}/share` | Tạo đường dẫn chia sẻ `{expires_days: 1–30}` · ngừng chia sẻ |
+| DELETE | `/{id}` | Chuyển tài liệu vào thùng rác |
+| GET · DELETE | `/trash/` | Xem · dọn sạch thùng rác |
+| GET | `/trash/{id}/download` | Presigned URL để xem trước tài liệu trong thùng rác |
+| POST | `/trash/{id}/restore` | Khôi phục tài liệu |
+| DELETE | `/trash/{id}` | Xóa vĩnh viễn |
+| POST · DELETE | `/{id}/share` | Tạo đường dẫn chia sẻ `{expires_days: 1–30}` · ngừng chia sẻ với mọi người |
 | POST | `/shared/open` | Người nhận mở đường dẫn `{token}` |
 | GET | `/shared/` | Mục "Được chia sẻ với tôi" |
 | GET · DELETE | `/shared/{share_id}/download` · `/shared/{share_id}` | Tải tài liệu được chia sẻ · gỡ khỏi danh sách |
+| POST · DELETE | `/folders/{id}/share` | Tạo đường dẫn chia sẻ cả thư mục · ngừng chia sẻ |
+| GET | `/folders/{id}/contents` `/shared/{share_id}/folders/{id}/contents` | Mọi tài liệu và thư mục con bên trong, để tải cả thư mục |
+| GET | `/{id}/recipients` `/folders/{id}/recipients` | Những người đã mở đường dẫn, kể cả người đã bị ngừng |
+| DELETE · POST | `…/recipients/{user_id}` `…/recipients/{user_id}/restore` | Ngừng chia sẻ với một người · cho phép lại |
+| GET | `/shared/{share_id}/files/{id}/download` | Tải một tài liệu trong thư mục được chia sẻ |
 | GET · POST | `/folders/` | Danh sách thư mục · tạo `{name, parent_id}` (tối đa 5 cấp) |
 | PATCH · DELETE | `/folders/{id}` | Đổi tên · xóa thư mục **trống** |
 | GET | `/health/live` · `/health/ready` | Liveness / Readiness (ready kiểm tra cả DB và MinIO) |
@@ -150,7 +161,7 @@ Mọi truy cập vào tài nguyên của người khác đều trả `404` (ch�
 | Scale file-service | `docker compose up -d --scale file-service=3` (Nginx tự chia tải) |
 
 **Tự phục hồi**
-- Container **chết** (thử bằng `GET /api/files/debug/crash`): `restart: unless-stopped` khởi động lại trong khoảng 2 giây.
+- Container **chết** (thử bằng `GET /api/files/debug/crash`): `restart: unless-stopped` khởi động lại trong khoảng 5 giây.
 - Container **treo** (thử bằng `GET /api/files/debug/hang`): HEALTHCHECK báo `unhealthy`, sau đó **autoheal** restart container. Bản thân Docker không tự restart container `unhealthy`.
 - Mọi container đều có giới hạn CPU/RAM và log xoay vòng (3 file × 10 MB).
 
@@ -201,7 +212,7 @@ local-docs-platform/
 ├─ frontend/                   # giao diện web tĩnh (Nginx phục vụ)
 │  ├─ index.html · dashboard.html · share.html · status.html
 │  ├─ verify-email.html · forgot-password.html · reset-password.html
-│  └─ css/ · js/
+│  └─ css/ · fonts/ · js/      # js/vendor chứa pdf.js để xem trước tệp PDF
 ├─ infra/
 │  ├─ nginx/                   # nginx.conf, proxy_common.conf
 │  ├─ postgres/init/           # tạo role + schema riêng cho từng service

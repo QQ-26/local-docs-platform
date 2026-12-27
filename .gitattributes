@@ -1,10 +1,14 @@
-# Git tự chuẩn hóa ký tự xuống dòng
+# File này dặn Git cách lưu ký tự xuống dòng. Windows và Linux dùng hai kiểu xuống dòng khác nhau, sai
+# kiểu thì script không chạy được.
+
+# Với mọi tệp chữ, Git tự chọn kiểu phù hợp.
 * text=auto
-# Script chạy trong Linux/container BẮT BUỘC dùng LF (nếu là CRLF sẽ lỗi "bad interpreter")
+# Script .sh chạy trong Linux nên bắt buộc dùng kiểu LF của Linux, nếu không sẽ báo lỗi bad
+# interpreter.
 *.sh   text eol=lf
-# Script PowerShell dùng CRLF cho Windows
+# Script .ps1 chạy trên Windows nên dùng kiểu CRLF của Windows.
 *.ps1  text eol=crlf
-# File nhị phân — không bao giờ chuyển đổi
+# Ảnh và tệp Word không phải tệp chữ. Dặn Git giữ nguyên, không chỉnh gì.
 *.png  binary
 *.jpg  binary
 *.docx binary

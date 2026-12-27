@@ -1,20 +1,27 @@
+# File này là gì: kịch bản kiểm tra tự động trên GitHub, gọi là CI. Mỗi lần đẩy mã lên, GitHub mượn
+# một máy Linux sạch rồi tự làm 5 việc dưới đây. Việc nào hỏng thì hiện dấu đỏ.
+
 name: CI
 
+# Khi nào chạy: khi đẩy mã lên nhánh main, hoặc khi có người xin gộp mã vào nhánh main.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+# Chỉ cho phép đọc mã nguồn, không cho sửa gì trong kho.
 permissions:
-  contents: read                        # quyền tối thiểu: chỉ đọc mã nguồn
+  contents: read
 
 jobs:
-  # ───────────── 1. Kiểm tra phong cách mã ─────────────
+  # ---- Việc 1: soát lỗi trình bày mã bằng Ruff ----
   lint:
     name: Lint (ruff)
     runs-on: ubuntu-latest
     steps:
+      # Mỗi dòng bắt đầu bằng dấu gạch là một bước. uses là dùng bước viết sẵn, run là chạy một lệnh.
+      # Hai bước đầu tải mã nguồn về và cài Python.
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: "3.11" }
@@ -22,18 +29,24 @@ jobs:
       - run: ruff check services
       - run: ruff format --check services
 
-  # ───────────── 2. Unit test với Postgres thật ─────────────
+  # ---- Việc 2: chạy các bài kiểm thử tự động ----
   test:
     name: Unit tests (${{ matrix.service }})
     runs-on: ubuntu-latest
+    # Chỉ chạy khi việc lint đã đạt.
     needs: lint
     strategy:
       fail-fast: false
+      # Chạy song song hai lần, một lần cho mỗi dịch vụ. Dịch vụ này hỏng thì vẫn chạy tiếp dịch vụ
+      # kia.
       matrix:
         service: [auth-service, file-service]
+    # Dựng một PostgreSQL thật để kiểm thử, dùng xong thì bỏ.
     services:
-      postgres:                         # giống container pg-test ở máy dev
+      postgres:
         image: postgres:16-alpine
+        # Địa chỉ cơ sở dữ liệu kiểm thử và khóa bí mật giả. Không phải mật khẩu thật nên ghi ở đây
+        # được.
         env:
           POSTGRES_PASSWORD: testpw
           POSTGRES_DB: testdb
@@ -46,6 +59,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql://postgres:testpw@localhost:5432/testdb
       JWT_SECRET: ci-test-secret-0123456789abcdef0123456789abcdef
+    # Mọi lệnh bên dưới chạy trong thư mục của dịch vụ đang kiểm thử.
     defaults:
       run:
         working-directory: services/${{ matrix.service }}
@@ -54,12 +68,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+          # Nhớ lại thư viện đã tải ở lần trước để lần sau chạy nhanh hơn.
           cache: pip
           cache-dependency-path: services/${{ matrix.service }}/requirements*.txt
       - run: pip install -r requirements.txt -r requirements-dev.txt
+      # Chạy kiểm thử và đo xem bao nhiêu phần trăm mã đã được chạy qua.
       - run: pytest -v --cov=app --cov-report=term-missing
 
-  # ───────────── 3. Build image ─────────────
+  # ---- Việc 3: thử đóng gói hai image để chắc Dockerfile không lỗi ----
   build:
     name: Build image (${{ matrix.service }})
     runs-on: ubuntu-latest
@@ -73,12 +89,14 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: services/${{ matrix.service }}
+          # Chỉ đóng gói thử, không đưa image lên kho công cộng.
           push: false
           tags: doc-platform/${{ matrix.service }}:ci
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
-  # ───────────── 4. ⭐ Integration: chạy CHÍNH script người dùng chạy ─────────────
+  # ---- Việc 4: dựng cả hệ thống lên rồi dùng thử như người thật ----
+  # Chạy đúng script mà người dùng chạy, nên script hỏng là biết ngay.
   integration:
     name: Integration (init.sh + smoke test)
     runs-on: ubuntu-latest
@@ -90,13 +108,15 @@ jobs:
       - name: Smoke test end-to-end
         run: python3 scripts/smoke_test.py --base http://localhost:8088 --mailpit http://localhost:8025
       - name: In log khi that bai
+        # Chỉ khi có bước hỏng mới in nhật ký ra để tìm nguyên nhân.
         if: failure()
         run: docker compose ps -a && docker compose logs --tail=200
       - name: Don dep
+        # Đạt hay hỏng thì cũng dọn dẹp.
         if: always()
         run: docker compose --profile tools --profile monitoring down -v
 
-  # ───────────── 5. Quét lỗ hổng image ─────────────
+  # ---- Việc 5: dùng Trivy tìm lỗ hổng bảo mật đã biết trong image ----
   security:
     name: Trivy scan (${{ matrix.service }})
     runs-on: ubuntu-latest
@@ -108,10 +128,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t doc-platform/${{ matrix.service }}:scan services/${{ matrix.service }}
-      # Ghim theo mã commit SHA (v0.36.0), không theo tag: tag có thể bị ghi đè (rủi ro chuỗi cung ứng)
+      # Ghi mã commit đầy đủ thay cho số phiên bản, vì số phiên bản có thể bị kẻ xấu trỏ sang mã khác.
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: doc-platform/${{ matrix.service }}:scan
+          # Chỉ báo lỗ hổng nặng, và chỉ những lỗi đã có bản vá.
           severity: CRITICAL,HIGH
           ignore-unfixed: true
-          exit-code: "0"                         # chỉ báo cáo, chưa chặn pipeline
+          # Số 0 nghĩa là chỉ báo cáo, chưa chặn quy trình khi có lỗ hổng.
+          exit-code: "0"

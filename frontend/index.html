@@ -1,19 +1,26 @@
 <!doctype html>
+<!-- Trang đăng nhập và đăng ký, trang đầu tiên khi mở http://localhost:8088
+
+     HTML là khung của trang web. Mỗi thẻ như <form> hay <button> là một phần trên màn hình, thuộc
+     tính id là tên riêng để JavaScript tìm ra nó. Tệp css/style.css lo phần đẹp, tệp js/auth.js lo
+     phần xử lý khi bấm nút. -->
+
 <html lang="vi">
+<!-- Phần head là thông tin của trang, không hiện ra màn hình: bảng chữ, tiêu đề thẻ trình duyệt,
+     tệp trang trí. -->
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Đăng nhập — Local Docs</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=3">
 </head>
 <body class="auth">
   <div class="auth-shell">
-
-    <!-- Cột trái: giới thiệu (ẩn trên màn hình hẹp) -->
+    <!-- Cột trái giới thiệu sản phẩm, tự ẩn trên màn hình hẹp. Các đoạn <svg> là hình vẽ nhỏ. -->
     <aside class="auth-brand">
       <div class="brand">
         <span class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
         </span>
         Local Docs
       </div>
@@ -23,15 +30,15 @@
         <p>Tải lên, quản lý và tải xuống tài liệu một cách an toàn — toàn bộ hệ thống chạy trong các container Docker.</p>
         <ul class="brand-points">
           <li>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
             Mỗi tài khoản có một kho tài liệu riêng, người khác không xem được
           </li>
           <li>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
             Link tải xuống có chữ ký, tự hết hạn sau 15 phút
           </li>
           <li>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
             Dữ liệu lưu trên máy của bạn, không gửi lên đám mây
           </li>
         </ul>
@@ -39,13 +46,12 @@
 
       <p class="brand-foot">Đồ án cơ sở ngành · Hạ tầng microservices với Docker Compose</p>
     </aside>
-
-    <!-- Cột phải: biểu mẫu -->
+    <!-- Cột phải chứa biểu mẫu. -->
     <main class="auth-main">
       <div class="auth-card">
         <div class="brand compact">
           <span class="brand-logo" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
           </span>
           Local Docs
         </div>
@@ -53,11 +59,13 @@
         <h2>Chào mừng bạn</h2>
         <p class="auth-sub">Đăng nhập để vào kho tài liệu, hoặc tạo tài khoản mới.</p>
 
+        <!-- Hai thẻ để chuyển giữa đăng nhập và đăng ký. -->
         <div class="tabs">
           <button id="tab-login" class="tab active" type="button">Đăng nhập</button>
           <button id="tab-register" class="tab" type="button">Đăng ký</button>
         </div>
 
+        <!-- Biểu mẫu đăng nhập. required nghĩa là bắt buộc phải điền. -->
         <form id="form-login">
           <div class="field">
             <div class="field-head"><label for="login-username">Tên đăng nhập</label></div>
@@ -73,6 +81,7 @@
           <button type="submit" class="primary">Đăng nhập</button>
         </form>
 
+        <!-- Biểu mẫu đăng ký, lúc đầu được ẩn đi. -->
         <form id="form-register" hidden>
           <div class="field">
             <div class="field-head"><label for="reg-username">Tên đăng nhập</label></div>
@@ -92,9 +101,10 @@
           <button type="submit" class="primary">Tạo tài khoản</button>
         </form>
 
+        <!-- Chỗ hiện thông báo thành công hoặc lỗi. -->
         <p id="message" class="message" role="alert"></p>
-
-        <!-- Tuần 3 – Ngày 8: hiện khi vừa đăng ký xong hoặc khi đăng nhập bị 403 (email chưa xác nhận) -->
+        <!-- Ô gửi lại email xác nhận. Chỉ hiện sau khi đăng ký, hoặc khi đăng nhập mà email chưa
+             xác nhận. -->
         <form id="form-resend" class="card-inset" hidden>
           <p class="small">Chưa nhận được email xác nhận? Kiểm tra cả thư mục Spam, hoặc gửi lại:</p>
           <div class="field">
@@ -109,7 +119,8 @@
       </div>
     </main>
   </div>
-  <script src="/js/api.js"></script>
-  <script src="/js/auth.js"></script>
+  <!-- Nạp phần xử lý. api.js phải nạp trước vì auth.js dùng các hàm trong đó. -->
+  <script src="/js/api.js?v=3"></script>
+  <script src="/js/auth.js?v=2"></script>
 </body>
 </html>

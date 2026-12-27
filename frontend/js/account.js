@@ -1,9 +1,12 @@
-// Tuần 3 – Ngày 8 — dùng chung cho 3 trang: verify-email.html · forgot-password.html · reset-password.html
-// Trang nào chạy phần nào được xác định bằng thuộc tính <body data-page="...">
+// Dùng chung cho ba trang: xác nhận email, quên mật khẩu, đặt mật khẩu mới. Mỗi trang ghi tên của nó ở
+// thẻ body, ví dụ data-page="verify", và mã bên dưới xem tên đó để biết phải làm phần nào.
+
 const msg = document.getElementById("message");
+// Hiện một câu thông báo.
 function show(text, ok = false) { msg.textContent = text; msg.className = "message " + (ok ? "ok" : "error"); }
 
-// Lấy token từ link (…?token=xxx) rồi XÓA khỏi thanh địa chỉ: token không nằm lại trong lịch sử trình duyệt
+// Lấy mã trong đường dẫn của email rồi xóa mã khỏi thanh địa chỉ, để mã không nằm lại trong lịch sử
+// trình duyệt.
 function takeTokenFromUrl() {
   const token = new URLSearchParams(window.location.search).get("token");
   if (token) history.replaceState(null, "", window.location.pathname);
@@ -12,8 +15,9 @@ function takeTokenFromUrl() {
 
 const page = document.body.dataset.page;
 
-// ── Trang xác nhận email: tự gửi POST ngay khi mở trang ──
-// (Link trong email trỏ tới TRANG WEB chứ không trỏ thẳng API GET: máy quét link của hộp thư sẽ không tiêu mất token)
+// ---- Trang xác nhận email ----
+// Mở trang là tự gửi mã lên máy chủ. Đường dẫn trong thư trỏ tới trang web chứ không trỏ thẳng tới
+// API, vì máy quét thư có thể mở thử đường dẫn và làm mã bị dùng mất.
 if (page === "verify") {
   const token = takeTokenFromUrl();
   if (!token) {
@@ -25,7 +29,8 @@ if (page === "verify") {
   }
 }
 
-// ── Trang quên mật khẩu ──
+// ---- Trang quên mật khẩu ----
+// Luôn hiện cùng một câu, không cho biết email có trong hệ thống hay không.
 if (page === "forgot") {
   const form = document.getElementById("form-forgot");
   form.addEventListener("submit", async (e) => {
@@ -34,13 +39,13 @@ if (page === "forgot") {
       const data = await api("/api/auth/forgot-password", {
         method: "POST", auth: false, body: { email: form.email.value },
       });
-      show(data.detail, true);   // luôn cùng một câu — không tiết lộ email có tồn tại hay không
+      show(data.detail, true);
       form.reset();
     } catch (err) { show(err.message); }
   });
 }
 
-// ── Trang đặt mật khẩu mới ──
+// ---- Trang đặt mật khẩu mới ----
 if (page === "reset") {
   const form = document.getElementById("form-reset");
   const token = takeTokenFromUrl();
@@ -50,6 +55,7 @@ if (page === "reset") {
   }
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    // Hai ô mật khẩu phải giống nhau.
     if (form.password.value !== form.confirm.value) return show("Hai mật khẩu không khớp");
     try {
       const data = await api("/api/auth/reset-password", {
@@ -57,6 +63,7 @@ if (page === "reset") {
       });
       show(`${data.detail} Đang chuyển về trang đăng nhập…`, true);
       form.querySelector("button").disabled = true;
+      // Chờ 2,5 giây cho người dùng đọc thông báo rồi về trang đăng nhập.
       setTimeout(() => { window.location.href = "/index.html"; }, 2500);
     } catch (err) { show(err.message); }
   });

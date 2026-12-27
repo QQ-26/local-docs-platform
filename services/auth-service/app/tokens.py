@@ -1,9 +1,12 @@
-"""Token dùng một lần cho link trong email (Tuần 3 – Ngày 8).
+"""Mã dùng một lần đặt trong đường dẫn gửi qua email.
 
-- Token gốc: 32 byte ngẫu nhiên (256 bit) từ `secrets` — không thể đoán hay dò thử.
-- CSDL chỉ lưu SHA-256 của token. Token là chuỗi ngẫu nhiên 256 bit nên băm 1 lần là đủ
-  (không cần bcrypt như mật khẩu — không ai dò được không gian 2^256).
-- Mỗi token: đúng 1 mục đích, có hạn dùng, dùng xong là hết; tạo token mới thì token cũ cùng mục đích bị vô hiệu.
+Mã gốc là chuỗi ngẫu nhiên 256 bit, không thể đoán. Cơ sở dữ liệu chỉ giữ bản băm của mã.
+
+Mỗi mã chỉ dùng cho một mục đích, có hạn, và dùng xong là hết tác dụng. Xin mã mới thì mã cũ bị
+hủy.
+
+Vì mã đã ngẫu nhiên và rất dài nên băm nhanh bằng SHA-256 là đủ, không cần bcrypt chậm như với
+mật khẩu do người tự đặt.
 """
 
 import hashlib
@@ -15,20 +18,25 @@ from sqlalchemy.orm import Session
 
 from app.models import Token, User
 
+# Hai mục đích của mã.
 VERIFY_EMAIL = "verify_email"
 RESET_PASSWORD = "reset_password"
 
 
+# Băm mã bằng SHA-256, ra 64 ký tự. Dấu gạch dưới đầu tên nghĩa là hàm chỉ dùng trong tệp này.
 def _hash(raw: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+# Giờ hiện tại theo giờ quốc tế UTC, để không lệch múi giờ.
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
 def invalidate(db: Session, user_id: int, purpose: str) -> None:
-    """Vô hiệu hóa mọi token CHƯA dùng của user cho mục đích này (không commit)."""
+    """Hủy mọi mã chưa dùng của một người cho cùng mục đích. Chưa chốt vào cơ sở dữ liệu, nơi gọi hàm
+    sẽ chốt.
+    """
     db.execute(
         update(Token)
         .where(Token.user_id == user_id, Token.purpose == purpose, Token.used_at.is_(None))
@@ -37,8 +45,9 @@ def invalidate(db: Session, user_id: int, purpose: str) -> None:
 
 
 def issue(db: Session, user: User, purpose: str, minutes: int) -> str:
-    """Tạo token mới và trả về token GỐC (chỉ để gửi qua email — không lưu ở đâu cả)."""
-    invalidate(db, user.id, purpose)  # link cũ hết hiệu lực khi xin link mới
+    """Tạo mã mới. Trả về mã gốc để đặt vào email, còn cơ sở dữ liệu chỉ lưu bản băm."""
+    # Đường dẫn cũ hết tác dụng khi xin đường dẫn mới.
+    invalidate(db, user.id, purpose)
     raw = secrets.token_urlsafe(32)
     expires_at = _now() + timedelta(minutes=minutes)
     db.add(Token(user_id=user.id, purpose=purpose, token_hash=_hash(raw), expires_at=expires_at))
@@ -47,15 +56,18 @@ def issue(db: Session, user: User, purpose: str, minutes: int) -> str:
 
 
 def consume(db: Session, raw: str, purpose: str) -> User | None:
-    """Token hợp lệ → đánh dấu đã dùng, trả về user. Sai / hết hạn / đã dùng → None.
-
-    KHÔNG commit: người gọi commit cùng lúc với thay đổi của mình (vd. đổi mật khẩu) → cùng một transaction.
+    """Dùng một mã. Mã đúng thì đánh dấu đã dùng và trả về chủ tài khoản. Mã sai, hết hạn hoặc đã dùng
+    thì trả về None. Hàm không tự chốt, để nơi gọi chốt cùng lúc với việc của mình, ví dụ đổi mật
+    khẩu.
     """
     token = db.scalar(
         select(Token)
         .where(Token.token_hash == _hash(raw), Token.purpose == purpose)
-        .with_for_update()  # khóa dòng: 2 request dùng cùng 1 link gửi đồng thời → chỉ 1 request thành công
+        # Khóa dòng này lại trong lúc xử lý. Hai người bấm cùng một đường dẫn cùng lúc thì chỉ một
+        # người thành công.
+        .with_for_update()
     )
+    # Ba lý do bị từ chối: không tìm thấy, đã dùng rồi, hoặc đã quá hạn.
     if token is None or token.used_at is not None or token.expires_at <= _now():
         return None
     token.used_at = _now()

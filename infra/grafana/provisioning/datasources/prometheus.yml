@@ -1,9 +1,14 @@
+# Chỉ cho Grafana biết lấy số liệu ở đâu. Ở đây là Prometheus.
+
 apiVersion: 1
 datasources:
   - name: Prometheus
-    uid: prometheus              # dashboard tham chiếu nguồn dữ liệu bằng uid này
+    # Mã nhận dạng cố định. Tệp biểu đồ platform.json gọi nguồn dữ liệu bằng mã này.
+    uid: prometheus
     type: prometheus
+    # Máy chủ Grafana đi lấy số liệu, trình duyệt không gọi thẳng tới Prometheus.
     access: proxy
     url: http://prometheus:9090
     isDefault: true
+    # Không cho sửa trên web, muốn sửa thì sửa tệp này.
     editable: false

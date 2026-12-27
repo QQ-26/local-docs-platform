@@ -1,8 +1,14 @@
+# Dặn Grafana tự nạp biểu đồ từ tệp ngay khi khởi động, không phải vẽ tay trên web. Biểu đồ nằm trong
+# tệp platform.json cùng thư mục, gồm 6 ô: số yêu cầu mỗi giây, độ trễ p95, lỗi 5xx, trạng thái các
+# thành phần, CPU và RAM.
+
 apiVersion: 1
 providers:
   - name: doc-platform
     folder: Doc Platform
     type: file
+    # Không cho xóa biểu đồ này trên giao diện web.
     disableDeletion: true
     options:
-      path: /etc/grafana/provisioning/dashboards   # Grafana nạp mọi file .json trong thư mục này
+      # Grafana đọc mọi tệp .json trong thư mục này.
+      path: /etc/grafana/provisioning/dashboards

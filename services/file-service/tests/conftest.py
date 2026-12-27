@@ -1,7 +1,12 @@
-"""Cấu hình test của file-service. Test KHÔNG cần MinIO thật — storage được thay bằng bản giả."""
+"""Phần chuẩn bị chung cho mọi bài kiểm thử của file-service.
+
+Bài kiểm thử dùng PostgreSQL thật nhưng thay kho MinIO bằng một kho giả trong bộ nhớ, nên chạy
+nhanh và không cần bật MinIO.
+"""
 
 import os
 
+# Đặt cấu hình giả trước khi nạp ứng dụng, vì ứng dụng đọc cấu hình ngay lúc nạp.
 os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL", "postgresql://postgres:testpw@localhost:5433/testdb")
 os.environ.setdefault("JWT_SECRET", "test-secret-khong-dung-o-moi-truong-that-0123456789")
 os.environ.setdefault("MINIO_ROOT_USER", "test")
@@ -23,6 +28,7 @@ from app.main import app  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
+# Tạo ngăn và các bảng một lần cho cả lượt kiểm thử, xong thì xóa.
 def _create_schema():
     with engine.begin() as conn:
         conn.execute(text("CREATE SCHEMA IF NOT EXISTS files"))
@@ -32,11 +38,10 @@ def _create_schema():
 
 
 @pytest.fixture(autouse=True)
+# Dọn sạch dữ liệu sau mỗi bài. Các bảng có liên kết với nhau nên phải dọn trong cùng một câu lệnh.
 def _clean_tables():
     yield
     with engine.begin() as conn:
-        # v3.2: bảng shares/share_recipients có khóa ngoại tới documents → TRUNCATE cùng lúc
-        # v3.3 — Ngày 11: documents có khóa ngoại tới folders → thêm files.folders vào cùng câu lệnh
         conn.execute(
             text("TRUNCATE files.share_recipients, files.shares, files.documents, files.folders RESTART IDENTITY")
         )
@@ -44,7 +49,7 @@ def _clean_tables():
 
 @pytest.fixture(autouse=True)
 def fake_storage(monkeypatch):
-    """Thay MinIO bằng một dict trong bộ nhớ (kỹ thuật monkeypatch)."""
+    """Kho giả: một danh sách trong bộ nhớ, tên tệp đi kèm nội dung."""
     store: dict[str, bytes] = {}
 
     def fake_upload(fileobj, object_key, content_type):
@@ -56,6 +61,7 @@ def fake_storage(monkeypatch):
     def fake_presign(object_key, original_name):
         return f"http://localhost:9000/documents/{object_key}?X-Amz-Signature=fake"
 
+    # Tạm thay bốn hàm làm việc với kho thật bằng bốn hàm giả.
     monkeypatch.setattr(storage, "upload_stream", fake_upload)
     monkeypatch.setattr(storage, "delete_object", fake_delete)
     monkeypatch.setattr(storage, "presigned_download_url", fake_presign)
@@ -64,13 +70,14 @@ def fake_storage(monkeypatch):
 
 
 @pytest.fixture
+# Trình duyệt giả để gọi API mà không cần mở máy chủ thật.
 def client():
     with TestClient(app) as c:
         yield c
 
 
 def make_token(user_id: int, minutes: int = 5) -> str:
-    """Tự ký token giống hệt auth-service (cùng khóa, cùng issuer)."""
+    """Tự làm vé đăng nhập giống hệt auth-service, vì dùng chung chìa khóa và tên nơi phát."""
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
@@ -83,6 +90,7 @@ def make_token(user_id: int, minutes: int = 5) -> str:
 
 
 @pytest.fixture
+# Trả về phần đầu yêu cầu có kèm vé của người dùng số user_id.
 def auth():
     def _auth(user_id: int = 1) -> dict:
         return {"Authorization": f"Bearer {make_token(user_id)}"}

@@ -1,9 +1,15 @@
+# Cấu hình Prometheus, chương trình đi thu thập số liệu. Nó định kỳ mở địa chỉ /metrics của từng dịch
+# vụ, đọc các con số rồi lưu lại theo thời gian.
+
 global:
-  scrape_interval: 15s        # 15 giây thu thập một lần
+  # Cứ 15 giây đi lấy số liệu một lần.
+  scrape_interval: 15s
+  # Cứ 15 giây tính lại các quy tắc, nếu sau này có đặt quy tắc cảnh báo.
   evaluation_interval: 15s
 
 scrape_configs:
-  # dns_sd_configs: hỏi DNS của Docker → tự phát hiện MỌI bản sao khi scale
+  # Hỏi DNS của Docker xem auth-service có những địa chỉ nào. Nhờ vậy khi chạy 3 bản thì Prometheus tự
+  # thấy đủ cả 3.
   - job_name: auth-service
     dns_sd_configs:
       - names: ["auth-service"]
@@ -16,10 +22,12 @@ scrape_configs:
         type: A
         port: 8002
 
+  # Nơi cung cấp số liệu CPU và RAM của từng container.
   - job_name: cadvisor
     static_configs:
       - targets: ["cadvisor:8080"]
 
+  # Prometheus tự theo dõi chính nó.
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]

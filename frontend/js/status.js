@@ -1,6 +1,11 @@
-// Trang trạng thái: gọi TRỰC TIẾP từng thành phần (không qua một service tổng hợp → không có điểm lỗi đơn)
+// Điều khiển trang trạng thái hệ thống. Cứ 5 giây trang này tự hỏi thăm từng thành phần rồi vẽ lại
+// bảng. Trình duyệt hỏi trực tiếp từng nơi, không qua một dịch vụ trung gian, nên không có một điểm
+// hỏng làm mất cả trang.
+
+// Bốn trạng thái và chữ hiện ra tương ứng.
 const LABELS = { up: "Hoạt động", degraded: "Chưa sẵn sàng", down: "Không phản hồi", unknown: "Không rõ" };
 
+// Gọi thử một địa chỉ và đo thời gian. Quá 3 giây không trả lời thì coi như hỏng.
 async function probe(url) {
   const t0 = performance.now();
   const ctrl = new AbortController();
@@ -8,7 +13,7 @@ async function probe(url) {
   try {
     const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
     let data = null;
-    try { data = await res.json(); } catch (_) { /* /healthz trả text */ }
+    try { data = await res.json(); } catch (_) {  }
     return { ok: res.ok, status: res.status, data, ms: Math.round(performance.now() - t0) };
   } catch (_) {
     return { ok: false, status: 0, data: null, ms: null };
@@ -21,9 +26,10 @@ function fmtUptime(s) {
   return h > 0 ? `${h} giờ ${m} phút` : `${m} phút ${s % 60} giây`;
 }
 
-// 200 = up · 503 (service tự trả) = còn sống nhưng chưa sẵn sàng · 502/không kết nối = chết
+// Mã 200 là hoạt động. Mã 503 là còn sống nhưng chưa sẵn sàng. Còn lại là không phản hồi.
 function serviceState(r) { return r.ok ? "up" : r.status === 503 ? "degraded" : "down"; }
 
+// Vẽ một dòng của bảng.
 function row(name, state, ms, detail) {
   const tr = document.createElement("tr");
   const tdName = document.createElement("td"); tdName.textContent = name;
@@ -37,10 +43,13 @@ function row(name, state, ms, detail) {
   return tr;
 }
 
+// Hỏi ba địa chỉ cùng một lúc.
 async function refresh() {
   const [gw, auth, files] = await Promise.all([
     probe("/healthz"), probe("/api/auth/health/ready"), probe("/api/files/health/ready"),
   ]);
+  // Tình trạng của PostgreSQL và MinIO lấy từ câu trả lời của hai dịch vụ, vì trình duyệt không hỏi
+  // thẳng cơ sở dữ liệu được.
   const dep = (r, name) => r.data && r.data.dependencies && r.data.dependencies[name];
   const db = dep(auth, "database") || dep(files, "database");
   const st = dep(files, "storage");
@@ -59,5 +68,6 @@ async function refresh() {
   document.getElementById("updated").textContent = new Date().toLocaleTimeString("vi-VN");
 }
 
+// Chạy ngay một lần, sau đó lặp lại mỗi 5000 mili giây.
 refresh();
 setInterval(refresh, 5000);

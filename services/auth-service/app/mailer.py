@@ -1,7 +1,7 @@
-"""Gửi email qua SMTP (Tuần 3 – Ngày 8).
+"""Gửi email cho người dùng.
 
-Chạy local: SMTP_HOST=mailpit — Mailpit giữ lại mọi email, xem tại http://localhost:8025.
-Triển khai thật: đổi SMTP_HOST/SMTP_PORT sang dịch vụ gửi mail (Amazon SES, Gmail...), không sửa code.
+Khi chạy trên máy cá nhân, thư đi tới Mailpit và xem tại http://localhost:8025. Khi triển khai
+thật chỉ cần đổi SMTP_HOST và SMTP_PORT, không phải sửa mã.
 """
 
 import logging
@@ -13,26 +13,32 @@ from app.config import settings
 logger = logging.getLogger("app")
 
 
+# Soạn một bức thư gồm người gửi, người nhận, tiêu đề, nội dung rồi đưa cho máy chủ thư. Chờ tối đa 5
+# giây.
 def send_email(to: str, subject: str, body: str) -> None:
     msg = EmailMessage()
     msg["From"] = settings.mail_from
     msg["To"] = to
     msg["Subject"] = subject
-    msg.set_content(body)  # text/plain, UTF-8 → tiếng Việt có dấu hiển thị đúng
+    msg.set_content(body)
     with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=5) as smtp:
         smtp.send_message(msg)
 
 
 def _try_send(to: str, subject: str, body: str) -> bool:
-    """Máy chủ mail lỗi KHÔNG được làm hỏng request (đăng ký vẫn thành công) — chỉ ghi log cảnh báo."""
+    """Thử gửi thư. Máy chủ thư hỏng thì chỉ ghi cảnh báo và trả về False, không làm hỏng việc đăng
+    ký.
+    """
     try:
         send_email(to, subject, body)
         return True
-    except (OSError, smtplib.SMTPException) as exc:  # OSError gồm cả "connection refused", không phân giải được tên
+    # OSError gồm các lỗi mạng như không kết nối được hoặc không tìm thấy tên máy.
+    except (OSError, smtplib.SMTPException) as exc:
         logger.warning("Khong gui duoc email '%s': %s", subject, type(exc).__name__)
         return False
 
 
+# Thư xác nhận email. raw_token là mã bí mật được đặt trong đường dẫn.
 def send_verification(username: str, email: str, raw_token: str) -> bool:
     link = f"{settings.app_base_url}/verify-email.html?token={raw_token}"
     hours = settings.verify_token_minutes // 60
@@ -45,6 +51,7 @@ def send_verification(username: str, email: str, raw_token: str) -> bool:
     return _try_send(email, "Xác nhận email — Local Docs", body)
 
 
+# Thư chứa đường dẫn đặt lại mật khẩu.
 def send_password_reset(username: str, email: str, raw_token: str) -> bool:
     link = f"{settings.app_base_url}/reset-password.html?token={raw_token}"
     body = (
@@ -58,6 +65,7 @@ def send_password_reset(username: str, email: str, raw_token: str) -> bool:
     return _try_send(email, "Đặt lại mật khẩu — Local Docs", body)
 
 
+# Thư báo mật khẩu vừa được đổi, để chủ tài khoản biết nếu không phải mình làm.
 def send_password_changed(username: str, email: str) -> bool:
     body = (
         f"Xin chào {username},\n\n"

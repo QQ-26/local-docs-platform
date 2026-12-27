@@ -1,105 +1,115 @@
 <!doctype html>
+<!-- Trang chính sau khi đăng nhập: tải lên, xem, tìm, sắp xếp và chia sẻ tài liệu. Trang chỉ có
+     khung, nội dung các bảng do js/dashboard.js điền vào. -->
+
 <html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tài liệu của tôi — Local Docs</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=4">
 </head>
 <body class="app">
+  <!-- Thanh trên cùng: nút thu gọn thanh bên, tên ứng dụng, ô tìm kiếm, lời chào, đăng xuất. -->
   <header class="topbar">
+    <button id="btn-sidebar" class="btn-icon" type="button" aria-label="Thu gọn hoặc mở rộng thanh bên" title="Thu gọn hoặc mở rộng thanh bên">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
     <a class="brand" href="/dashboard.html">
       <span class="brand-logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
       </span>
       Local Docs
     </a>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" maxlength="100" autocomplete="off" aria-label="Tìm trong tất cả tài liệu"
+             placeholder="Tìm trong tất cả tài liệu… (gõ không dấu cũng được)">
+    </div>
     <nav>
       <span id="who" class="who"></span>
       <a class="nav-link" href="/status.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         <span>Trạng thái hệ thống</span>
       </a>
       <button id="btn-logout" class="btn-ghost" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H3V3h6"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
         <span>Đăng xuất</span>
       </button>
     </nav>
   </header>
 
-  <main class="container">
-    <div class="page-head">
-      <h1>Kho tài liệu</h1>
-      <p>Tải lên, sắp xếp theo thư mục, tìm kiếm và chia sẻ tài liệu của bạn.</p>
-    </div>
-
-    <section class="card upload-card">
-      <div class="upload-row">
-        <div class="upload-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
-        </div>
-        <div class="upload-info">
-          <h2>Tải tài liệu lên</h2>
-          <p id="upload-target" class="small muted"></p>
-          <p class="small muted">Tối đa 50 MB · PDF, Word, Excel, PowerPoint, ảnh, TXT, CSV, ZIP</p>
-        </div>
-        <form id="form-upload">
-          <input type="file" id="file" required>
-          <button class="primary" type="submit">Tải lên</button>
-        </form>
+  <div class="layout">
+    <!-- Thanh bên trái, chọn xem tất cả, tài liệu của mình, tài liệu được chia sẻ, hay thùng rác. -->
+    <aside class="sidebar">
+     <div class="side-stick">
+      <nav id="views" aria-label="Khu vực tài liệu">
+        <a href="#trang-chu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg><span>Trang chủ</span></a>
+        <a href="#tai-lieu-cua-toi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3z"/></svg><span>Tài liệu của tôi</span></a>
+        <a href="#duoc-chia-se"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 4a4 4 0 0 1 0 8M19 15a4 4 0 0 1 3 4v2"/></svg><span>Được chia sẻ với tôi</span></a>
+        <a href="#thung-rac"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg><span>Thùng rác</span></a>
+      </nav>
+      <!-- Dung lượng đã dùng, JavaScript điền số vào. Chưa hỏi được máy chủ thì ẩn đi. -->
+      <div id="storage" class="storage" hidden>
+        <p class="storage-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5 4.8 4.8 0 0 1 17.5 19z"/></svg><span>Bộ nhớ</span></p>
+        <progress id="storage-bar" aria-labelledby="storage-text"></progress>
+        <p id="storage-text"></p>
       </div>
-      <progress id="progress" max="100" value="0" hidden></progress>
-      <p id="message" class="message" role="alert"></p>
-    </section>
+     </div>
+    </aside>
 
+  <main class="container">
+    <!-- Bốn mục ở thanh bên dùng chung khung này, JavaScript đổi tiêu đề và nội dung theo mục đang xem. -->
     <section class="card">
       <div class="card-head">
-        <h2>Tài liệu của tôi <span id="total" class="count"></span></h2>
-        <button id="btn-new-folder" class="btn-soft" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>
-          Thư mục mới
-        </button>
+        <h2><span id="title"></span> <span id="total" class="count"></span></h2>
+        <p id="hint" class="hint">Bấm chuột phải để tải tệp lên hoặc tạo thư mục mới</p>
+        <button id="btn-paste-link" type="button" hidden>Dán đường dẫn chia sẻ</button>
+        <button id="btn-empty-trash" class="danger" type="button" hidden>Dọn sạch thùng rác</button>
       </div>
+      <nav id="crumbs" class="crumbs" aria-label="Thư mục đang mở"></nav>
+      <!-- Để trống, JavaScript sẽ điền thư mục và tài liệu vào đây. -->
+      <button id="head-folders" class="section-head" type="button" aria-expanded="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Thư mục đề xuất</button>
+      <div id="folders" class="folder-grid"></div>
+      <!-- Lọc theo loại, sắp xếp theo thời gian, chọn kiểu danh sách hoặc lưới. -->
       <div class="toolbar">
-        <div class="search-box">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="search" type="search" maxlength="100" autocomplete="off"
-                 placeholder="Tìm theo tên tài liệu… (gõ không dấu cũng được)">
+        <button id="head-files" class="section-head" type="button" aria-expanded="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Tệp đề xuất</button>
+        <div id="type-filter" class="chips" role="group" aria-label="Lọc theo loại tài liệu"></div>
+        <select id="sort" aria-label="Sắp xếp theo thời gian">
+          <option value="newest">Mới nhất trước</option>
+          <option value="oldest">Cũ nhất trước</option>
+        </select>
+        <div class="switch" role="group" aria-label="Kiểu hiển thị">
+          <button id="layout-list" type="button" title="Dạng danh sách" aria-label="Dạng danh sách"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          <button id="layout-grid" type="button" title="Dạng lưới" aria-label="Dạng lưới"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
         </div>
       </div>
-      <div id="type-filter" class="chips" role="group" aria-label="Lọc theo loại tài liệu"></div>
-      <nav id="crumbs" class="crumbs" aria-label="Thư mục đang mở"></nav>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>Tên</th><th>Kích thước</th><th>Ngày tải lên</th><th></th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-      <div class="pager">
-        <button id="prev" type="button">‹ Trước</button>
+      <div id="rows"></div>
+      <div id="pager" class="pager" hidden>
         <span id="page-info" class="muted"></span>
+        <button id="prev" type="button">‹ Trước</button>
+        <span id="page-numbers" class="page-numbers"></span>
         <button id="next" type="button">Sau ›</button>
       </div>
     </section>
-
-    <!-- Tài liệu người khác chia sẻ cho mình -->
-    <section class="card">
-      <div class="card-head">
-        <h2>Được chia sẻ với tôi <span id="shared-total" class="count"></span></h2>
-      </div>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>Tên file</th><th>Người chia sẻ</th><th>Kích thước</th><th>Hết hạn</th><th></th></tr></thead>
-          <tbody id="shared-rows"></tbody>
-        </table>
-      </div>
-    </section>
   </main>
-
-  <!-- Hộp thoại tạo đường dẫn chia sẻ -->
+  </div>
+  <!-- Ô chọn tệp được ẩn đi, JavaScript mở nó khi bấm Tải tệp lên trong menu chuột phải. -->
+  <input type="file" id="file" multiple hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.png,.jpg,.jpeg,.txt,.md,.zip">
+  <!-- Chỗ đặt menu chuột phải. -->
+  <div id="menu-layer"></div>
+  <!-- Thanh thao tác, chỉ hiện khi đang chọn tài liệu. JavaScript điền các nút phù hợp vào đây. -->
+  <div id="bulk-bar" class="bulk-bar" role="toolbar" aria-label="Thao tác với các tài liệu đã chọn" hidden></div>
+  <!-- Thông báo và thanh tiến độ, nổi ở góc dưới bên phải. -->
+  <div class="toast">
+    <p id="message" class="message" role="alert"></p>
+    <progress id="progress" max="100" value="0" hidden></progress>
+  </div>
+  <!-- Hộp thoại tạo đường dẫn chia sẻ, chỉ hiện khi bấm nút Chia sẻ. -->
   <dialog id="dlg-share">
-    <h2>Chia sẻ tài liệu</h2>
+    <h2 id="share-title"></h2>
     <p id="share-name" class="muted small"></p>
+    <p id="share-note" class="muted small">Người nhận xem và tải được mọi thứ bên trong, kể cả thư mục con và tài liệu bạn thêm sau này. Họ không sửa, không xóa được.</p>
     <label>Đường dẫn có hiệu lực trong
       <select id="share-days">
         <option value="1">1 ngày</option>
@@ -117,8 +127,34 @@
     <p id="share-msg" class="message" role="alert"></p>
     <div class="dialog-actions"><button id="btn-close-share" type="button">Đóng</button></div>
   </dialog>
-
-  <!-- Hộp thoại chuyển tài liệu sang thư mục khác -->
+  <!-- Hộp thoại xem ai đang nhận và ngừng chia sẻ với từng người. -->
+  <dialog id="dlg-people">
+    <h2>Người được chia sẻ</h2>
+    <p id="people-name" class="muted small"></p>
+    <ul id="people-list" class="people-list"></ul>
+    <p id="people-note" class="muted small" hidden></p>
+    <p id="people-msg" class="message" role="alert"></p>
+    <div class="dialog-actions">
+      <button id="btn-stop-all" class="danger" type="button">Ngừng chia sẻ với mọi người</button>
+      <button id="btn-close-people" type="button">Đóng</button>
+    </div>
+  </dialog>
+  <!-- Hộp thoại dán đường dẫn người khác gửi. -->
+  <dialog id="dlg-paste">
+    <form id="form-paste">
+      <h2>Mở đường dẫn chia sẻ</h2>
+      <p class="muted small">Dán đường dẫn người khác gửi cho bạn. Tài liệu hoặc thư mục đó sẽ được thêm vào mục Được chia sẻ với tôi.</p>
+      <label>Đường dẫn
+        <input id="paste-link" autocomplete="off" required placeholder="http://localhost:8088/share.html#…">
+      </label>
+      <p id="paste-msg" class="message error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="btn-cancel-paste" type="button">Hủy</button>
+        <button class="primary inline" type="submit">Thêm vào danh sách</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- Hộp thoại chuyển tài liệu sang thư mục khác. -->
   <dialog id="dlg-move">
     <h2>Di chuyển tài liệu</h2>
     <p id="move-name" class="muted small"></p>
@@ -131,7 +167,10 @@
       <button id="btn-do-move" class="primary inline" type="button">Di chuyển</button>
     </div>
   </dialog>
-  <script src="/js/api.js"></script>
-  <script src="/js/dashboard.js"></script>
+  <!-- Nạp phần xử lý, api.js phải đứng trước. -->
+  <script src="/js/api.js?v=3"></script>
+  <script src="/js/preview.js?v=2"></script>
+  <script src="/js/zip.js?v=3"></script>
+  <script src="/js/dashboard.js?v=5"></script>
 </body>
 </html>

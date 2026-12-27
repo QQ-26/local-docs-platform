@@ -1,4 +1,8 @@
-"""Alembic env — lấy DATABASE_URL từ biến môi trường, chỉ quản lý schema của service này."""
+"""Phần chuẩn bị mà Alembic chạy trước mỗi lần tạo hoặc nâng cấp bảng.
+
+Alembic so sánh các lớp trong app/models.py với bảng đang có trong cơ sở dữ liệu, rồi tìm ra
+phần còn thiếu. Tệp này chỉ cho nó biết cơ sở dữ liệu ở đâu và chỉ được đụng vào ngăn nào.
+"""
 
 import os
 from logging.config import fileConfig
@@ -6,27 +10,32 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from app import models  # noqa: F401  — import để các model đăng ký vào Base.metadata
+# Phải import models thì Alembic mới biết có những bảng nào, dù bên dưới không dùng tới tên này. Ghi
+# chú noqa để Ruff không báo dòng thừa.
+from app import models  # noqa: F401
 from app.database import Base
 
-SCHEMA = "auth"  # ⚠️ file-service đổi thành "files"
+# Ngăn chứa bảng của dịch vụ này. Bên file-service ghi là files.
+SCHEMA = "auth"
 
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Không ghi cứng mật khẩu trong alembic.ini
+# Lấy địa chỉ cơ sở dữ liệu từ biến môi trường DATABASE_URL.
 config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])
+# Danh sách các bảng mong muốn, lấy từ models.
 target_metadata = Base.metadata
 
 
 def include_name(name, type_, parent_names):
-    """Chỉ so sánh schema của service này (None = schema mặc định "public" — không phải của ta)."""
+    """Chỉ xem xét ngăn của dịch vụ này, bỏ qua các ngăn khác."""
     if type_ == "schema":
         return name == SCHEMA
     return True
 
 
+# Chế độ offline: chỉ in ra câu lệnh SQL, không kết nối cơ sở dữ liệu.
 def run_migrations_offline() -> None:
     context.configure(
         url=config.get_main_option("sqlalchemy.url"),
@@ -34,22 +43,22 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         include_schemas=True,
         include_name=include_name,
-        version_table_schema=SCHEMA,  # bảng alembic_version nằm trong schema riêng
+        # Bảng ghi nhớ phiên bản hiện tại cũng nằm trong ngăn riêng của dịch vụ.
+        version_table_schema=SCHEMA,
     )
     with context.begin_transaction():
         context.run_migrations()
 
 
+# Chế độ online: kết nối thật rồi tạo bảng. Đây là chế độ được dùng khi cài đặt.
 def run_migrations_online() -> None:
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
-        # ⚠️ (sửa ở bản v3.1) Role của service có search_path = SCHEMA, nên SCHEMA là "schema mặc định".
-        # Alembic gọi schema mặc định là None và Postgres bỏ tên schema khỏi khóa ngoại → Alembic đọc CSDL sai:
-        # migration thứ 2 trở đi đòi tạo lại mọi bảng ("relation ... already exists") và báo khóa ngoại "thay đổi".
-        # Chỉ khi chạy Alembic, đặt search_path = public → mọi bảng/khóa ngoại luôn kèm tên schema, so sánh chính xác.
-        # (Ứng dụng khi chạy thật KHÔNG bị ảnh hưởng — vẫn dùng search_path = SCHEMA của role.)
+        # Khi chạy Alembic, đặt ngăn mặc định là public để tên bảng luôn kèm tên ngăn, ví dụ
+        # auth.users. Thiếu dòng này Alembic so sánh nhầm và đòi tạo lại những bảng đã có. Ứng dụng
+        # khi chạy thật không bị ảnh hưởng.
         connect_args={"options": "-c search_path=public"},
     )
     with connectable.connect() as connection:
@@ -64,6 +73,7 @@ def run_migrations_online() -> None:
             context.run_migrations()
 
 
+# Chọn chế độ rồi chạy.
 if context.is_offline_mode():
     run_migrations_offline()
 else:

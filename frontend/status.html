@@ -1,22 +1,24 @@
 <!doctype html>
+<!-- Trang xem tình trạng hệ thống, tự cập nhật mỗi 5 giây. Phần xử lý nằm trong js/status.js. -->
+
 <html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Trạng thái hệ thống — Local Docs</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=3">
 </head>
 <body class="app">
   <header class="topbar">
     <a class="brand" href="/">
       <span class="brand-logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
       </span>
       Local Docs
     </a>
     <nav>
       <a class="nav-link" href="/">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         <span>Về trang chủ</span>
       </a>
     </nav>
@@ -31,9 +33,12 @@
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>Thành phần</th><th>Trạng thái</th><th>Độ trễ</th><th>Chi tiết</th></tr></thead>
+          <!-- JavaScript điền vào đây 5 dòng: Nginx, auth-service, file-service, PostgreSQL và
+               MinIO. -->
           <tbody id="rows"></tbody>
         </table>
       </div>
+      <!-- Giải thích ý nghĩa của ba màu. -->
       <div class="legend">
         <span><span class="badge up">Hoạt động</span> phản hồi bình thường</span>
         <span><span class="badge degraded">Chưa sẵn sàng</span> còn sống nhưng phụ thuộc bị lỗi</span>
@@ -41,6 +46,6 @@
       </div>
     </section>
   </main>
-  <script src="/js/status.js"></script>
+  <script src="/js/status.js?v=2"></script>
 </body>
 </html>

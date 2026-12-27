@@ -1,4 +1,11 @@
-"""Băm mật khẩu (bcrypt) và phát hành / kiểm tra JWT."""
+"""Hai việc bảo mật cốt lõi: băm mật khẩu và làm vé đăng nhập JWT.
+
+Băm là biến mật khẩu thành một chuỗi không thể đổi ngược lại, giống xay thịt: từ thịt xay không
+ghép lại được miếng thịt. Khi đăng nhập, ta băm mật khẩu vừa gõ rồi so với chuỗi đã lưu.
+
+JWT là vé có đóng dấu. Trên vé ghi người dùng là ai và hạn đến lúc nào. Ai cũng đọc được vé
+nhưng không sửa được, vì sửa là con dấu không còn khớp.
+"""
 
 from datetime import datetime, timedelta, timezone
 
@@ -7,17 +14,24 @@ import jwt
 
 from app.config import settings
 
-BCRYPT_ROUNDS = 12  # 2^12 = 4096 vòng lặp ≈ 250 ms mỗi lần băm — cố ý chậm để chống dò mật khẩu
+# Mức 12 nghĩa là lặp 2 mũ 12, tức 4096 vòng, mất khoảng 250 mili giây. Cố ý chậm để kẻ dò mật khẩu
+# không thử được nhiều.
+BCRYPT_ROUNDS = 12
 
 
+# Băm mật khẩu trước khi lưu. encode đổi chữ thành byte vì bcrypt làm việc trên byte.
 def hash_password(plain: str) -> str:
     pw = plain.encode("utf-8")
+    # bcrypt chỉ dùng 72 byte đầu nên từ chối mật khẩu dài hơn. Chữ tiếng Việt có dấu chiếm 2 đến 3
+    # byte mỗi chữ.
     if len(pw) > 72:
         raise ValueError("Mật khẩu quá dài (tối đa 72 byte)")
-    # gensalt() sinh salt ngẫu nhiên cho TỪNG mật khẩu → 2 người cùng mật khẩu vẫn khác hash
+    # gensalt tạo một chuỗi ngẫu nhiên trộn vào mật khẩu, gọi là muối. Nhờ đó hai người đặt cùng mật
+    # khẩu vẫn có bản băm khác nhau.
     return bcrypt.hashpw(pw, bcrypt.gensalt(rounds=BCRYPT_ROUNDS)).decode("utf-8")
 
 
+# Kiểm tra mật khẩu người dùng vừa gõ có khớp bản băm đã lưu không.
 def verify_password(plain: str, hashed: str) -> bool:
     try:
         return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
@@ -25,24 +39,30 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
+# Làm vé sau khi đăng nhập đúng.
 def create_access_token(user_id: int, username: str) -> str:
     now = datetime.now(timezone.utc)
     payload = {
-        "sub": str(user_id),  # ⚠️ PyJWT >= 2.10 yêu cầu "sub" là CHUỖI
+        # sub là mã số người dùng, bắt buộc ở dạng chữ. iat là lúc phát vé, exp là lúc hết hạn, iss là
+        # nơi phát vé.
+        "sub": str(user_id),
         "username": username,
         "iat": now,
         "exp": now + timedelta(minutes=settings.jwt_expire_minutes),
         "iss": settings.jwt_issuer,
     }
+    # Đóng dấu vé bằng chìa khóa bí mật JWT_SECRET.
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
 def decode_token(token: str) -> dict:
-    """Kiểm tra chữ ký + hạn dùng + nơi phát hành. Sai bất kỳ điều gì → ném jwt.InvalidTokenError."""
+    """Soát vé: con dấu có đúng không, còn hạn không, có đúng nơi phát không. Sai một điều là báo lỗi."""
     return jwt.decode(
         token,
         settings.jwt_secret,
-        algorithms=[settings.jwt_algorithm],  # ⭐ chỉ chấp nhận đúng thuật toán (chống tấn công đổi "alg")
+        # Chỉ chấp nhận đúng một cách đóng dấu, để kẻ xấu không đổi sang cách yếu hơn.
+        algorithms=[settings.jwt_algorithm],
         issuer=settings.jwt_issuer,
+        # Vé thiếu một trong bốn mục này cũng bị từ chối.
         options={"require": ["exp", "iat", "sub", "iss"]},
     )

@@ -1,5 +1,12 @@
+# Danh sách thư viện Python mà file-service cần. Dấu == ghim đúng phiên bản để lần nào cài cũng giống
+# nhau. Phần lớn giống auth-service, khác ở boto3 và python-multipart.
+
+# Khung để viết API.
 fastapi==0.115.6
+# Chương trình chạy ứng dụng và nhận yêu cầu từ mạng.
 uvicorn[standard]==0.34.0
+# Ba dòng sau dùng để làm việc với cơ sở dữ liệu: thao tác bằng Python, cầu nối tới PostgreSQL, và
+# nâng cấp bảng theo phiên bản.
 sqlalchemy==2.0.36
 psycopg2-binary==2.9.10
 alembic==1.14.0

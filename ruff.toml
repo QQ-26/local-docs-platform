@@ -1,9 +1,18 @@
+# Cấu hình cho Ruff, công cụ soát lỗi và trình bày mã Python cho gọn gàng, giống bộ kiểm tra chính tả
+# trong Word.
+
+# Mỗi dòng mã dài tối đa 120 ký tự.
 line-length = 120
+# Mã được viết cho Python 3.11, đúng phiên bản chạy trong container.
 target-version = "py311"
-extend-exclude = ["**/alembic/versions/*"]   # file migration do Alembic sinh ra — không lint
+# Bỏ qua các tệp migration vì chúng do công cụ Alembic sinh ra.
+extend-exclude = ["**/alembic/versions/*"]
 
 [lint]
-select = ["E", "F", "I"]                     # lỗi cú pháp/phong cách, lỗi logic cơ bản, sắp xếp import
+# Ba nhóm lỗi cần soát. E là lỗi trình bày, F là lỗi logic cơ bản như dùng biến chưa khai báo, I là
+# thứ tự các dòng import.
+select = ["E", "F", "I"]
 
 [lint.isort]
+# Cho Ruff biết thư mục app là mã của dự án, không phải thư viện tải về.
 known-first-party = ["app"]

@@ -1,4 +1,10 @@
+# Thư viện chỉ cần khi phát triển và kiểm thử, không đưa vào image chạy thật.
+
+# Chạy các bài kiểm thử tự động.
 pytest==8.3.4
+# Đo bao nhiêu phần trăm mã đã được kiểm thử.
 pytest-cov==6.0.0
+# Gửi yêu cầu giả trong bài kiểm thử.
 httpx==0.28.1
+# Soát lỗi và trình bày mã.
 ruff==0.8.4

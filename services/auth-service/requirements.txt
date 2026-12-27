@@ -1,10 +1,23 @@
+# Danh sách thư viện Python mà auth-service cần. Dấu == ghim đúng phiên bản để lần nào cài cũng giống
+# nhau. Cài bằng lệnh: pip install -r requirements.txt
+
+# Khung để viết API, tức là các địa chỉ mà trình duyệt gọi tới.
 fastapi==0.115.6
+# Chương trình chạy ứng dụng FastAPI và nhận yêu cầu từ mạng.
 uvicorn[standard]==0.34.0
+# Làm việc với cơ sở dữ liệu bằng mã Python thay vì viết SQL.
 sqlalchemy==2.0.36
+# Cầu nối giữa Python và PostgreSQL.
 psycopg2-binary==2.9.10
+# Tạo và nâng cấp các bảng theo từng phiên bản.
 alembic==1.14.0
+# Kiểm tra dữ liệu người dùng gửi lên, gồm cả kiểm tra email đúng dạng.
 pydantic[email]==2.10.4
+# Đọc cấu hình từ biến môi trường.
 pydantic-settings==2.7.0
+# Tạo và kiểm tra vé đăng nhập JWT.
 PyJWT==2.10.1
+# Băm mật khẩu để không ai đọc được mật khẩu gốc.
 bcrypt==4.2.1
+# Đếm số yêu cầu và thời gian xử lý cho Prometheus.
 prometheus-fastapi-instrumentator==7.0.0

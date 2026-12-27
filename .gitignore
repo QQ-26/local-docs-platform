@@ -1,19 +1,24 @@
+# File này liệt kê những thứ Git phải bỏ qua, tức là không đưa lên GitHub.
+
+# ---- Tệp tạm do Python và công cụ kiểm thử tự sinh ra, xóa lúc nào cũng được ----
 __pycache__/
 *.pyc
+# Thư mục chứa thư viện Python cài riêng cho dự án trên máy.
 .venv/
 venv/
+# Kết quả tạm của công cụ kiểm thử và kiểm tra mã.
 .pytest_cache/
 .coverage
 htmlcov/
 .ruff_cache/
 
-# ---------- Bí mật — TUYỆT ĐỐI không commit ----------
+# ---- Bí mật: tệp này chứa mật khẩu thật, tuyệt đối không đưa lên mạng ----
 .env
 
-# ---------- Dữ liệu sao lưu (có thể chứa dữ liệu người dùng) ----------
+# ---- Bản sao lưu: có thể chứa dữ liệu của người dùng ----
 backup/
 
-# ---------- Editor / hệ điều hành ----------
+# ---- Tệp riêng của trình soạn mã và của hệ điều hành ----
 .vscode/
 .idea/
 Thumbs.db
