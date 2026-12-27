@@ -85,16 +85,16 @@ def run(base, mailpit):
         print(f"[OK] {step:>2}. {msg}")
 
     # Bước 1 và 2: chờ hai dịch vụ sẵn sàng, mỗi dịch vụ tối đa 60 giây.
-    for svc in ("auth", "files"):
+    for prefix, name in (("auth", "auth-service"), ("files", "file-service")):
         deadline = time.time() + 60
         while True:
-            code, _ = http("GET", f"{base}/api/{svc}/health/ready")
+            code, _ = http("GET", f"{base}/api/{prefix}/health/ready")
             if code == 200:
                 break
             if time.time() > deadline:
-                raise SmokeError(f"{svc}-service khong READY sau 60 giay (ma {code})")
+                raise SmokeError(f"{name} khong READY sau 60 giay (ma {code})")
             time.sleep(2)
-        ok(f"{svc}-service READY")
+        ok(f"{name} READY")
 
     # Bước 3: đăng ký một tài khoản có tên ngẫu nhiên để không trùng lần chạy trước.
     user, pw = f"smoke_{uuid.uuid4().hex[:8]}", "SmokeTest123"
