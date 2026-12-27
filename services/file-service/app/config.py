@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     minio_bucket: str = "documents"
     minio_internal_endpoint: str = "http://minio:9000"
     minio_public_endpoint: str = "http://localhost:9000"
+    # Vùng đặt kho, được tính vào chữ ký. MinIO không kiểm tra, S3 thật thì phải ghi đúng.
+    minio_region: str = "us-east-1"
     # Đường dẫn tải tệp có hạn 900 giây, tức 15 phút.
     minio_url_expire_seconds: int = 900
     # Dung lượng tối đa của một tệp.

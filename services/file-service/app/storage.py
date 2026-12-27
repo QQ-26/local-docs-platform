@@ -1,7 +1,7 @@
 """Nói chuyện với kho tệp MinIO.
 
 MinIO dùng chung cách giao tiếp với dịch vụ S3 của Amazon, nên ở đây dùng boto3, thư viện chính
-thức của Amazon. Sau này chuyển lên S3 thật chỉ cần đổi địa chỉ và tài khoản.
+thức của Amazon. Sau này chuyển lên S3 thật chỉ cần đổi địa chỉ, vùng và tài khoản.
 
 Vì sao có hai đầu kết nối: đường dẫn tải tệp có chữ ký, và chữ ký tính cả tên máy. Trong mạng
 Docker kho tên là minio:9000, còn trình duyệt chỉ biết localhost:9000. Ký bằng tên nào thì phải
@@ -24,15 +24,15 @@ from app.config import settings
 _cfg = Config(signature_version="s3v4", connect_timeout=3, read_timeout=60, retries={"max_attempts": 2})
 
 
-# Tạo một đầu kết nối tới kho theo địa chỉ cho trước. region_name là bắt buộc phải điền nhưng MinIO
-# không quan tâm giá trị.
+# Tạo một đầu kết nối tới kho theo địa chỉ cho trước. region_name là vùng đặt kho, MinIO không quan
+# tâm giá trị nhưng S3 thật thì cần đúng.
 def _client(endpoint: str):
     return boto3.client(
         "s3",
         endpoint_url=endpoint,
         aws_access_key_id=settings.minio_root_user,
         aws_secret_access_key=settings.minio_root_password,
-        region_name="us-east-1",
+        region_name=settings.minio_region,
         config=_cfg,
     )
 

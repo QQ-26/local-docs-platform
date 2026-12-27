@@ -41,7 +41,7 @@ Có 2 microservice FastAPI (định danh, tài liệu), dùng Nginx làm API Gat
 
   Lớp vận hành: autoheal (restart container TREO) · minio-init (tạo bucket, backup/restore file)
                 mailpit (SMTP giả + hộp thư web)
-  Giám sát (profile "monitoring"): Prometheus (kéo /metrics) · cAdvisor (CPU/RAM container) · Grafana
+  Giám sát (profile "monitoring", bật sẵn): Prometheus (kéo /metrics) · cAdvisor (CPU/RAM container) · Grafana
 ```
 
 ### Tương đương trên AWS
@@ -66,7 +66,7 @@ Có 2 microservice FastAPI (định danh, tài liệu), dùng Nginx làm API Gat
 
 ## 2. Cài đặt bằng một lệnh
 
-**Yêu cầu:** Windows 10/11 + [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Compose v2 trở lên), cấp cho Docker ít nhất **4 GB RAM**. Các cổng 8088, 9000, 9001, 8025 phải còn trống. Python 3.10+ chỉ cần khi chạy test.
+**Yêu cầu:** Windows 10/11 + [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Compose v2 trở lên), cấp cho Docker ít nhất **4 GB RAM**. Các cổng 8088, 9000, 9001, 8025, 3000, 9090 phải còn trống. Python 3.10+ chỉ cần khi chạy test.
 
 ```powershell
 git clone https://github.com/QQ-26/local-docs-platform.git
@@ -89,10 +89,10 @@ Script chạy **9 bước**: kiểm tra Docker → kiểm tra Compose → sinh `
 | Swagger file-service | http://localhost:8088/api/files/docs |
 | MinIO Console | http://localhost:9001 (tài khoản: `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` trong `.env`) |
 | Hộp thư Mailpit (email xác nhận, đặt lại mật khẩu) | http://localhost:8025 |
-| Grafana: dashboard **Doc Platform - Tổng quan** (chỉ khi bật giám sát) | http://localhost:3000 (`admin` / `GRAFANA_ADMIN_PASSWORD` trong `.env`) |
-| Prometheus (chỉ khi bật giám sát) | http://localhost:9090/targets |
+| Grafana: dashboard **Doc Platform - Tổng quan** | http://localhost:3000 (`admin` / `GRAFANA_ADMIN_PASSWORD` trong `.env`) |
+| Prometheus | http://localhost:9090/targets |
 
-**Bật giám sát:** trong `.env` sửa thành `COMPOSE_PROFILES=monitoring` rồi chạy `docker compose up -d --wait`. Dashboard Grafana được nạp tự động từ `infra/grafana/provisioning/`, không cần tạo tay.
+**Giám sát** được bật sẵn. Máy yếu muốn tắt thì để trống `COMPOSE_PROFILES=` trong `.env` rồi chạy `docker compose --profile monitoring stop prometheus grafana cadvisor`. Dashboard Grafana được nạp tự động từ `infra/grafana/provisioning/`, không cần tạo tay.
 
 > Đăng ký tài khoản xong, mở **Mailpit** và bấm link trong thư "Xác nhận email". Chưa xác nhận thì chưa đăng nhập được.
 

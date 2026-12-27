@@ -57,10 +57,13 @@ if $CI_MODE; then
 elif [[ -n "$(docker compose ps -q 2>/dev/null)" ]]; then
   ok "He thong dang chay - bo qua"
 else
-  for p in "$gw" 9000 9001 8025; do
+  # Cổng web, hai cổng của MinIO, cổng hộp thư Mailpit. Bật giám sát thì thêm Grafana và Prometheus.
+  ports=("$gw" 9000 9001 8025)
+  if [[ "$(env_value COMPOSE_PROFILES)" == *monitoring* ]]; then ports+=(3000 9090); fi
+  for p in "${ports[@]}"; do
     if command -v ss >/dev/null && ss -ltn | grep -q ":$p "; then die "Cong $p dang bi chiem"; fi
   done
-  ok "Cac cong $gw, 9000, 9001, 8025 deu trong"
+  ok "Cac cong ${ports[*]} deu trong"
 fi
 
 # ---- Bước 5: đóng gói hai dịch vụ thành image. Dấu || nghĩa là nếu lệnh trước lỗi thì chạy lệnh sau

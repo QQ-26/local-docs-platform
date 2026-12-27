@@ -136,6 +136,8 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET}
       MINIO_INTERNAL_ENDPOINT: ${MINIO_INTERNAL_ENDPOINT}
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
+      # Tệp .env cũ chưa có dòng này thì dùng us-east-1.
+      MINIO_REGION: ${MINIO_REGION:-us-east-1}
       MINIO_URL_EXPIRE_SECONDS: ${MINIO_URL_EXPIRE_SECONDS}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB}
       # Tệp .env cũ chưa có dòng này thì dùng 5120 MB, tức 5 GB.
@@ -291,6 +293,7 @@ services:
         limits: { cpus: "0.10", memory: 64M }
 
   # ==== 9. GIÁM SÁT: ba container dưới đây chỉ chạy khi COMPOSE_PROFILES=monitoring ====
+  # Bản mẫu .env.example đã bật sẵn. Máy yếu thì để trống biến này trong .env.
   # Prometheus cứ 15 giây đi hỏi số liệu từng dịch vụ một lần rồi lưu lại, giữ trong 2 ngày.
   prometheus:
     image: prom/prometheus:v2.55.1
