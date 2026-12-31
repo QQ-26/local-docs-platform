@@ -7,16 +7,22 @@ trả ra.
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+# Mật khẩu mới chỉ gồm chữ không dấu, số, dấu cách và ký hiệu có trên bàn phím, tức các ký tự từ dấu
+# cách đến dấu ~ trong bảng mã ASCII. Mỗi ký tự này đúng 1 byte nên 72 ký tự vừa bằng giới hạn 72 byte
+# của thuật toán bcrypt.
+PASSWORD_PATTERN = r"^[ -~]+$"
+
 
 # Dữ liệu đăng ký: tên 3 đến 50 ký tự chỉ gồm chữ không dấu, số và dấu _ . -, email đúng dạng, mật
-# khẩu từ 8 đến 72 ký tự. Con số 72 là giới hạn của thuật toán bcrypt.
+# khẩu từ 8 đến 72 ký tự không dấu.
 class RegisterIn(BaseModel):
     username: str = Field(min_length=3, max_length=50, pattern=r"^[A-Za-z0-9_.-]+$")
     email: EmailStr
-    password: str = Field(min_length=8, max_length=72)
+    password: str = Field(min_length=8, max_length=72, pattern=PASSWORD_PATTERN)
 
 
-# Dữ liệu đăng nhập.
+# Dữ liệu đăng nhập. Cố ý không kiểm tra khuôn mật khẩu, để tài khoản cũ có mật khẩu tiếng Việt có dấu
+# vẫn đăng nhập được.
 class LoginIn(BaseModel):
     username: str
     password: str
@@ -54,7 +60,7 @@ class EmailTokenIn(BaseModel):
 # Mã trong email kèm mật khẩu mới.
 class ResetPasswordIn(BaseModel):
     token: str = Field(min_length=20, max_length=200)
-    new_password: str = Field(min_length=8, max_length=72)
+    new_password: str = Field(min_length=8, max_length=72, pattern=PASSWORD_PATTERN)
 
 
 # Một câu thông báo đơn giản.

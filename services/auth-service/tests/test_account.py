@@ -3,6 +3,7 @@
 Mỗi hàm bắt đầu bằng test_ là một tình huống, gồm cả những cách mà kẻ xấu có thể thử.
 """
 
+import pytest
 from sqlalchemy import text
 
 from app import mailer
@@ -156,11 +157,12 @@ def test_new_reset_link_invalidates_old(client, register_user, outbox):
     assert client.post("/reset-password", json={"token": old, "new_password": "MatKhauMoi456"}).status_code == 400
 
 
-# Mật khẩu mới quá ngắn thì nhận 422.
-def test_reset_short_password(client, register_user, outbox):
+# Mật khẩu mới quá ngắn hoặc có dấu thì nhận 422.
+@pytest.mark.parametrize("password", ["123", "Mậtkhẩu123"])
+def test_reset_bad_password(client, register_user, outbox, password):
     register_user()
     client.post("/forgot-password", json={"email": "alice@demo.vn"})
-    r = client.post("/reset-password", json={"token": token_in(outbox[-1]), "new_password": "123"})
+    r = client.post("/reset-password", json={"token": token_in(outbox[-1]), "new_password": password})
     assert r.status_code == 422
 
 

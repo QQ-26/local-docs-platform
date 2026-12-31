@@ -22,8 +22,8 @@ BCRYPT_ROUNDS = 12
 # Băm mật khẩu trước khi lưu. encode đổi chữ thành byte vì bcrypt làm việc trên byte.
 def hash_password(plain: str) -> str:
     pw = plain.encode("utf-8")
-    # bcrypt chỉ dùng 72 byte đầu nên từ chối mật khẩu dài hơn. Chữ tiếng Việt có dấu chiếm 2 đến 3
-    # byte mỗi chữ.
+    # bcrypt chỉ dùng 72 byte đầu nên từ chối mật khẩu dài hơn. Tệp schemas.py chỉ nhận ký tự không dấu,
+    # mỗi ký tự 1 byte, nên bình thường không bao giờ chạm tới dòng này.
     if len(pw) > 72:
         raise ValueError("Mật khẩu quá dài (tối đa 72 byte)")
     # gensalt tạo một chuỗi ngẫu nhiên trộn vào mật khẩu, gọi là muối. Nhờ đó hai người đặt cùng mật

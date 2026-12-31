@@ -51,6 +51,17 @@ formLogin.addEventListener("submit", async (e) => {
   }
 });
 
+// Nút con mắt ở ô mật khẩu đăng ký. Đổi loại ô từ password sang text thì trình duyệt hiện chữ ra.
+const regPassword = document.getElementById("reg-password");
+const regToggle = document.getElementById("reg-password-toggle");
+function showRegPassword(visible) {
+  regPassword.type = visible ? "text" : "password";
+  regToggle.classList.toggle("on", visible);
+  regToggle.title = visible ? "Ẩn mật khẩu" : "Hiện mật khẩu";
+  regToggle.setAttribute("aria-label", regToggle.title);
+}
+regToggle.onclick = () => showRegPassword(regPassword.type === "password");
+
 // Khi bấm nút Tạo tài khoản. Thành công thì chuyển về thẻ đăng nhập và điền sẵn tên.
 formRegister.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -63,6 +74,7 @@ formRegister.addEventListener("submit", async (e) => {
     const username = f.get("username");
     const email = f.get("email");
     formRegister.reset();
+    showRegPassword(false);
     switchTab(true);
     formLogin.username.value = username;
     show(`Tạo tài khoản thành công! Chúng tôi đã gửi link xác nhận tới ${email}. ` +

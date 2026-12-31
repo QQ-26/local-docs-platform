@@ -61,7 +61,7 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Username hoặc email đã tồn tại")
     try:
         password_hash = hash_password(body.password)
-    # Mật khẩu tiếng Việt có dấu có thể vượt 72 byte, khi đó báo mã 422.
+    # Khuôn RegisterIn đã chặn mật khẩu quá dài. Đây là lớp chặn thứ hai, cũng báo mã 422.
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
 

@@ -12,7 +12,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Đăng nhập — Local Docs</title>
-  <link rel="stylesheet" href="/css/style.css?v=3">
+  <link rel="stylesheet" href="/css/style.css?v=5">
 </head>
 <body class="auth">
   <div class="auth-shell">
@@ -95,8 +95,16 @@
           </div>
           <div class="field">
             <div class="field-head"><label for="reg-password">Mật khẩu</label></div>
-            <input id="reg-password" name="password" type="password" required minlength="8" autocomplete="new-password">
-            <p class="field-hint">Ít nhất 8 ký tự.</p>
+            <!-- Nút hình con mắt để hiện hoặc ẩn mật khẩu đang gõ. pattern chỉ nhận chữ không dấu, số,
+                 dấu cách và ký hiệu. -->
+            <div class="password-box">
+              <input id="reg-password" name="password" type="password" required minlength="8" maxlength="72" pattern="[ -~]+"
+                     title="8–72 ký tự: chữ không dấu, số và ký hiệu" autocomplete="new-password" spellcheck="false" autocapitalize="off">
+              <button id="reg-password-toggle" type="button" aria-label="Hiện mật khẩu" title="Hiện mật khẩu" aria-controls="reg-password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>
+              </button>
+            </div>
+            <p class="field-hint">8–72 ký tự: chữ không dấu, số và ký hiệu.</p>
           </div>
           <button type="submit" class="primary">Tạo tài khoản</button>
         </form>
@@ -121,6 +129,6 @@
   </div>
   <!-- Nạp phần xử lý. api.js phải nạp trước vì auth.js dùng các hàm trong đó. -->
   <script src="/js/api.js?v=3"></script>
-  <script src="/js/auth.js?v=2"></script>
+  <script src="/js/auth.js?v=3"></script>
 </body>
 </html>
