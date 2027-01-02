@@ -75,7 +75,8 @@ class FolderStep(BaseModel):
     name: str
 
 
-# Một trang danh sách kèm số tài liệu theo từng loại.
+# Một trang danh sách. total là số tài liệu của danh sách để chia trang, còn by_type đếm theo từng loại và
+# tính cả tài liệu trong thư mục con.
 class BrowsePage(BaseModel):
     # Thư mục đề xuất ở Trang chủ, hoặc các thư mục được chia sẻ.
     folders: list[BrowseFolder] = []

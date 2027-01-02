@@ -59,7 +59,7 @@ def _commit_or_409(db: Session) -> None:
 def list_folders(user_id: int = Depends(get_current_user_id), db: Session = Depends(get_db)):
     """Trả về toàn bộ thư mục của người dùng, giao diện tự ghép thành cây."""
     folders = db.scalars(select(Folder).where(Folder.owner_id == user_id).order_by(Folder.name, Folder.id)).all()
-    # Tìm các thư mục đang được chia sẻ để gắn nhãn.
+    # Tìm các thư mục đang được chia sẻ, để menu có thêm nút Người được chia sẻ.
     shared_ids = set(
         db.scalars(
             select(Share.folder_id)

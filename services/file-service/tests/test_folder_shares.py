@@ -53,12 +53,17 @@ def test_recipient_browses_and_downloads(client, auth, tree):
     root = _browse(client, auth(2), view="shared").json()
     assert [(f["share_id"], f["name"]) for f in root["folders"]] == [(share, "Đồ án")]
     assert root["items"] == []
+    # Con số ở ngoài tính cả tài liệu trong thư mục được chia sẻ, lọc theo loại thì hiện ra tài liệu đó.
+    assert (root["total"], root["by_type"]["word"], root["by_type"]["pdf"]) == (0, 1, 1)
+    assert _names(client, auth(2), view="shared", type="pdf") == ["tuan-5.pdf"]
     inside = _browse(client, auth(2), view="shared", share=share).json()
     assert [d["original_name"] for d in inside["items"]] == ["de-cuong.docx"]
     assert [f["name"] for f in inside["folders"]] == ["Báo cáo"]
+    assert (inside["total"], inside["by_type"]["word"], inside["by_type"]["pdf"]) == (1, 1, 1)
     deep = _browse(client, auth(2), view="shared", share=share, folder=tree["child"]).json()
     assert [d["original_name"] for d in deep["items"]] == ["tuan-5.pdf"]
     assert [p["name"] for p in deep["path"]] == ["Đồ án", "Báo cáo"]
+    assert (deep["by_type"]["word"], deep["by_type"]["pdf"]) == (0, 1)
     assert client.get(f"/shared/{share}/files/{tree['deep']}/download", headers=auth(2)).status_code == 200
 
 
@@ -121,6 +126,7 @@ def test_home_and_search_include_shared_folder_once(client, auth, tree):
     token = client.post(f"/{tree['deep']}/share", headers=auth(1), json={}).json()["token"]
     client.post("/shared/open", headers=auth(2), json={"token": token})
     assert sorted(_names(client, auth(2))) == ["de-cuong.docx", "tuan-5.pdf"]
+    assert sum(_browse(client, auth(2), view="shared").json()["by_type"].values()) == 2
     assert _names(client, auth(2), q="tuan 5") == ["tuan-5.pdf"]
     assert {f["name"] for f in _browse(client, auth(2)).json()["folders"]} == {"Đồ án", "Báo cáo"}
 

@@ -64,7 +64,7 @@ def _get_owned_document(db: Session, doc_id: int, user_id: int) -> Document:
     return doc
 
 
-# Trong các tài liệu đã cho, tìm xem cái nào đang được chia sẻ, để gắn nhãn Đang chia sẻ.
+# Trong các tài liệu đã cho, tìm xem cái nào đang được chia sẻ, để menu có thêm nút Người được chia sẻ.
 def find_shared_ids(db: Session, doc_ids: list[int]) -> set[int]:
     if not doc_ids:
         return set()

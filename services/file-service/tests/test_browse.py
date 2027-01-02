@@ -73,13 +73,24 @@ def test_sort_and_pages(client, auth):
     assert client.get("/browse", headers=auth(1), params={"sort": "lung-tung"}).status_code == 422
 
 
-# Mục Tài liệu của tôi xem được từng thư mục, thư mục của người khác thì trả 404.
+# Mục Tài liệu của tôi xem được từng thư mục, thư mục của người khác thì trả 404. Con số theo loại tính cả
+# tài liệu trong thư mục con ở mọi cấp, và lọc theo loại thì ra đủ số tài liệu đó.
 def test_mine_by_folder(client, auth):
     folder = client.post("/folders/", headers=auth(1), json={"name": "A"}).json()["id"]
     _upload(client, auth(1), "goc.pdf")
     _upload(client, auth(1), "trong.pdf", folder)
     assert _names(client, auth(1), view="mine", folder="root") == ["goc.pdf"]
     assert _names(client, auth(1), view="mine", folder=folder) == ["trong.pdf"]
+    child = client.post("/folders/", headers=auth(1), json={"name": "B", "parent_id": folder}).json()["id"]
+    _upload(client, auth(1), "sau.docx", child)
+    client.delete(f"/{_upload(client, auth(1), 'rac.pdf', child)}", headers=auth(1))
+    _upload(client, auth(2), "cua-nguoi-khac.pdf")
+    for place, here, pdf, word in (("root", 1, 2, 1), (folder, 1, 1, 1), (child, 1, 0, 1)):
+        data = _browse(client, auth(1), view="mine", folder=place)
+        assert (data["total"], data["by_type"]["pdf"], data["by_type"]["word"]) == (here, pdf, word)
+    assert _names(client, auth(1), view="mine", folder="root", type="pdf") == ["trong.pdf", "goc.pdf"]
+    assert _names(client, auth(1), view="mine", folder="root", type="word") == ["sau.docx"]
+    assert _names(client, auth(1), view="mine", folder=child, type="pdf") == []
     assert client.get("/browse", headers=auth(2), params={"view": "mine", "folder": folder}).status_code == 404
 
 

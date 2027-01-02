@@ -165,9 +165,11 @@ async function loadStorage() {
 }
 
 // ---- Tìm kiếm, lọc, sắp xếp ----
+// Cộng số tài liệu của mọi loại.
+const countAll = (byType) => Object.values(byType).reduce((sum, count) => sum + count, 0);
 // Vẽ dãy nút lọc kèm số đếm, ví dụ PDF (3).
 function renderChips(byType) {
-  const all = Object.values(byType).reduce((sum, count) => sum + count, 0);
+  const all = countAll(byType);
   $("type-filter").replaceChildren(...TYPES.map(([key, label]) => {
     const b = button(`${label} (${key ? byType[key] : all})`, () => { typeFilter = key; page = 1; load(); },
                      "chip" + (key === typeFilter ? " active" : ""));
@@ -307,7 +309,7 @@ function renderSharedFolder(f) {
 function renderFolderCard(f) {
   // Ở Trang chủ thì ghi thêm thư mục này nằm trong thư mục nào.
   const parent = currentView() === "#trang-chu" && !trail.length ? folderById(f.parent_id) : null;
-  const note = [f.is_shared && "Đang chia sẻ", parent && `trong ${parent.name}`].filter(Boolean).join(" · ");
+  const note = parent ? `trong ${parent.name}` : "";
   const items = [
     button("Tải xuống", () => downloadFolder(`/api/files/folders/${f.id}/contents`, (file) => `/api/files/${file.id}/download`)),
     button("Chia sẻ", () => openShareDialog(f.name, `/api/files/folders/${f.id}/share`, true)),
@@ -623,7 +625,6 @@ function renderCard(doc) {
   const info = el("span", "", isSuggesting() ? reason(doc) : `${formatSize(doc.size_bytes)} · ${formatDay(doc.time)}`);
   info.title = `${dateLabel(doc)}: ${formatDate(doc.time)}`;
   foot.append(info, ownerLabel(doc));
-  if (doc.is_shared) foot.append(el("span", "badge shared", "Đang chia sẻ"));
   if (doc.expires_at) foot.append(el("span", "where", "Hết hạn " + formatDate(doc.expires_at)));
   const key = doc.id === null ? `share-${doc.share_id}` : `doc-${doc.id}`;
   card.append(head, previewBox(doc, key, downloadPath(doc)), foot);
@@ -670,7 +671,6 @@ function renderTable(items) {
     const cell = (className, ...content) => { const td = el("td", className); td.append(...content); row.append(td); };
     const name = el("div", "row-name");
     name.append(typeIcon(doc.category), docName(doc));
-    if (doc.is_shared) name.append(el("span", "badge shared", "Đang chia sẻ"));
     cell("col-select", selectBox(doc, row));
     cell("", name);
     cell("col-owner", ownerLabel(doc));
@@ -730,7 +730,9 @@ async function load() {
     renderBulkBar();
     const last = trail.length - 1;
     $("title").textContent = query ? "Kết quả tìm kiếm" : trail.length ? stepName(trail[last], last) : view.title;
-    $("total").textContent = suggesting ? "" : `(${data.total})`;
+    // Con số cạnh tiêu đề tính cả tài liệu trong thư mục con, còn data.total chỉ là số tài liệu đang liệt kê.
+    const all = typeFilter ? data.total : countAll(data.by_type);
+    $("total").textContent = suggesting ? "" : `(${all})`;
     // Trang chủ không có nút lọc và ô sắp xếp, thay vào đó là hai tiêu đề đề xuất.
     $("type-filter").hidden = suggesting;
     $("sort").hidden = suggesting;
@@ -748,7 +750,7 @@ async function load() {
     $("rows").hidden = suggesting && isCollapsed("head-files");
     renderRows(data.items);
     $("pager").hidden = suggesting || data.total === 0;
-    renderPager(pages, data.total);
+    renderPager(pages, data.total, all - data.total);
   } catch (err) {
     if (current !== loadCount) return;
     show(err.message);
@@ -758,10 +760,12 @@ async function load() {
 }
 
 // Vẽ thanh chuyển trang: đang xem tệp thứ mấy, rồi các nút số trang. Nhiều trang thì chỉ hiện trang đầu,
-// trang cuối và vài trang quanh trang đang xem, chỗ bỏ qua thay bằng dấu ba chấm.
-function renderPager(pages, total) {
+// trang cuối và vài trang quanh trang đang xem, chỗ bỏ qua thay bằng dấu ba chấm. inFolders là số tài liệu
+// nằm trong các thư mục con nên không có trong danh sách này.
+function renderPager(pages, total, inFolders) {
   const first = (page - 1) * PAGE_SIZE + 1;
-  $("page-info").textContent = `Hiển thị ${first}–${Math.min(page * PAGE_SIZE, total)} trong ${total} tài liệu`;
+  $("page-info").textContent = `Hiển thị ${first}–${Math.min(page * PAGE_SIZE, total)} trong ${total} tài liệu`
+    + (inFolders ? `, ${inFolders} tài liệu khác nằm trong thư mục` : "");
   $("prev").disabled = page <= 1;
   $("next").disabled = page >= pages;
   const numbers = [];
@@ -795,7 +799,8 @@ function goToPage(n) {
 
 // Chọn thư mục để vẽ. Thư mục của mình lấy từ danh sách đã tải sẵn vì cần đủ thông tin cho menu.
 function folderCards(data) {
-  if (query || currentView() === "#thung-rac") return [];
+  // Lọc theo loại thì tài liệu trong thư mục đã được liệt kê ra hết, nên không cần hiện thư mục nữa.
+  if (query || typeFilter || currentView() === "#thung-rac") return [];
   if (currentFolder !== null || (currentView() === "#tai-lieu-cua-toi" && !currentShare)) {
     return folders.filter((f) => f.parent_id === currentFolder).map(renderFolderCard);
   }

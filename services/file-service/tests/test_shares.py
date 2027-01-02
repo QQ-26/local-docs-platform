@@ -44,7 +44,7 @@ def test_owner_shares_and_recipient_downloads(client, auth):
     assert d.json()["download_url"].startswith("http://localhost:9000/")
 
 
-# Danh sách của chủ có nhãn cho biết tệp nào đang chia sẻ.
+# Danh sách của chủ cho biết tệp nào đang chia sẻ.
 def test_owner_list_shows_shared_flag(client, auth):
     doc_id = _upload(client, auth(1))
     _upload(client, auth(1), name="khong-chia-se.pdf")
