@@ -126,9 +126,6 @@ button.block { width:100%; padding:10px; }
 .auth .card-inset .field { margin:0 0 12px; }
 .auth .card-inset p:last-child { margin:10px 0 0; }
 
-.auth-foot { margin:36px 0 0; font-size:13px; text-align:center; }
-.auth-foot a { color:var(--muted); }
-
 /* Màn hình hẹp hơn 860 điểm ảnh, như điện thoại, thì ẩn cột giới thiệu. */
 @media (max-width: 860px) {
   .auth-shell { grid-template-columns:minmax(0, 1fr); }
